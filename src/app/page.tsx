@@ -1,29 +1,23 @@
-import Navbar from '@/components/Navbar';
-import Home from '@/components/Home';
-import About from '@/components/About';
-import Projects from '@/components/Projects';
-import Journey from '@/components/Journey';
-import Skills from '@/components/Skills';
-import Services from '@/components/Services';
-import Testimonials from '@/components/Testimonials';
-import Contact from '@/components/Contact';
-import Footer from '@/components/Footer';
+import { About } from "@/components/home/about";
+import { Contact } from "@/components/home/contact";
+import { Experience } from "@/components/home/experience";
+import { Hero } from "@/components/home/hero";
+import { Services } from "@/components/home/services";
+import { Skills } from "@/components/home/skills";
+import { Testimonials } from "@/components/home/testimonials";
+import { Work } from "@/components/home/work";
 
 export default function HomePage() {
   return (
     <>
-      <Navbar />
-      <main>
-        <Home />
-        <About />
-        <Projects />
-        <Journey />
-        <Skills />
-        <Services />
-        <Testimonials />
-        <Contact />
-      </main>
-      <Footer />
+      <Hero />
+      <Work />
+      <About />
+      <Experience />
+      <Skills />
+      <Services />
+      <Testimonials />
+      <Contact />
     </>
   );
 }

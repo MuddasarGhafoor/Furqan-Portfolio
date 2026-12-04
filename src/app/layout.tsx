@@ -1,41 +1,94 @@
-// src/app/layout.tsx
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { ThemeWatcher } from "@/components/theme-watcher";
+import { MotionProvider } from "@/components/motion";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { profile } from "@/content/profile";
+import { siteUrl } from "@/lib/site";
+import { themeScript } from "@/lib/theme";
+import "./globals.css";
 
-import type { Metadata, Viewport } from 'next';
-import './globals.css';
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+const title = `${profile.name}, ${profile.role}`;
 
 export const metadata: Metadata = {
-  title: 'Furqan Portfolio | React & Next.js Developer',
-  description:
-    'Personal portfolio of Furqan Arshad, a React & Next.js developer specializing in building scalable, high-performance web applications.',
-  keywords: 'React, Next.js, Web Developer, Portfolio, Full Stack Developer',
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: title,
+    template: `%s · ${profile.name}`,
+  },
+  description: profile.metaDescription,
+  keywords: ["Furqan Arshad", "React developer", "Next.js developer", "Full-stack developer", "Lahore", "Portfolio"],
+  authors: [{ name: profile.name }],
+  creator: profile.name,
   openGraph: {
-    title: 'Furqan Portfolio | React & Next.js Developer',
-    description: 'Building scalable, high-performance web applications.',
-    type: 'website',
-    url: 'https://furqan-portfolio.com',
+    type: "website",
+    url: "/",
+    siteName: profile.name,
+    title,
+    description: profile.metaDescription,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description: profile.metaDescription,
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0a0908',
-  width: 'device-width',
-  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbfbfa" },
+    { media: "(prefers-color-scheme: dark)", color: "#121215" },
+  ],
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      // The theme script below adds `.dark` before React loads, so the class differs from the server HTML.
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+    >
       <head>
-        <link
-          rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
-        />
+        {/* Applies the saved light/dark theme before the first paint (no flash). */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-dvh font-sans">
+        <ThemeWatcher />
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"
+        >
+          Skip to content
+        </a>
+        {/* `isolate` keeps popups (menus, selects, tooltips) stacking above the page. */}
+        <div className="isolate flex min-h-dvh flex-col">
+          <TooltipProvider>
+            <MotionProvider>
+              <SiteHeader />
+              <main id="main" className="flex-1">
+                {children}
+              </main>
+              <SiteFooter />
+            </MotionProvider>
+          </TooltipProvider>
+        </div>
+        <Toaster position="bottom-right" />
+      </body>
     </html>
   );
 }
