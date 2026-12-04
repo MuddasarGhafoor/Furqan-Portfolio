@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 import { Send } from "lucide-react";
+import { Stagger, StaggerItem, easeOut } from "@/components/motion";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +44,9 @@ export function ContactForm() {
   const [type, setType] = useState<string | null>(null);
   const [budget, setBudget] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
+  const [launches, setLaunches] = useState(0);
+  const [scope, animate] = useAnimate<HTMLFormElement>();
+  const reduce = useReducedMotion();
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,7 +60,11 @@ export function ContactForm() {
     if (!/^\S+@\S+\.\S+$/.test(email)) next.email = "Please enter a valid email address.";
     if (message.length < 10) next.message = "A sentence or two about the project helps.";
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) {
+      // A short head-shake, so a failed send is felt as well as read.
+      if (!reduce) animate(scope.current, { x: [0, -10, 9, -6, 4, 0] }, { duration: 0.45 });
+      return;
+    }
 
     const body = [
       `Hi ${profile.firstName},`,
@@ -70,17 +79,18 @@ export function ContactForm() {
     ].join("\n");
     const subject = `Project enquiry from ${name}`;
     window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setLaunches((n) => n + 1);
     toast.success("Opening your email app", { description: "Your message is filled in and ready to send." });
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="rounded-2xl border bg-card shadow-xs">
+    <form ref={scope} noValidate onSubmit={handleSubmit} className="rounded-2xl border bg-card shadow-xs">
       <div className="border-b px-6 py-4 sm:px-8">
         <p className="font-semibold">Send a message</p>
         <p className="mt-0.5 text-sm text-muted-foreground">Fields marked * are required.</p>
       </div>
 
-      <div className="grid gap-5 p-6 sm:grid-cols-2 sm:p-8">
+      <Stagger stagger={0.08} delay={0.35} className="grid gap-5 p-6 sm:grid-cols-2 sm:p-8">
         <Field id="name" label="Name *" error={errors.name}>
           <Input
             id="name"
@@ -145,12 +155,21 @@ export function ContactForm() {
             className="min-h-36 resize-none"
           />
         </Field>
-      </div>
+      </Stagger>
 
       <div className="flex flex-col-reverse gap-4 border-t px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p className="text-sm text-muted-foreground">Opens in your email app, ready to send.</p>
-        <Button type="submit" size="xl">
-          <Send data-icon="inline-start" />
+        <Button type="submit" size="xl" className="overflow-hidden">
+          {/* After each send, a fresh paper plane flies in to replace the one that left. */}
+          <motion.span
+            key={launches}
+            className="inline-flex"
+            initial={launches ? { x: -18, y: 18, opacity: 0 } : false}
+            animate={{ x: 0, y: 0, opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.25, ease: easeOut }}
+          >
+            <Send data-icon="inline-start" />
+          </motion.span>
           Send message
         </Button>
       </div>
@@ -172,14 +191,23 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("grid gap-2", className)}>
+    <StaggerItem className={cn("grid gap-2", className)}>
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {error && (
-        <p id={`${id}-error`} className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+      <AnimatePresence initial={false}>
+        {error && (
+          <motion.p
+            id={`${id}-error`}
+            className="text-sm text-destructive"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.3, ease: easeOut }}
+          >
+            {error}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </StaggerItem>
   );
 }

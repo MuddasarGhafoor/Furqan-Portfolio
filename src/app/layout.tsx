@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeWatcher } from "@/components/theme-watcher";
-import { MotionProvider } from "@/components/motion";
+import { MotionProvider, SmoothScroll } from "@/components/motion";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { profile } from "@/content/profile";
@@ -69,6 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-dvh font-sans">
         <ThemeWatcher />
+        <SmoothScroll />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"
@@ -76,11 +77,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         {/* `isolate` keeps popups (menus, selects, tooltips) stacking above the page. */}
-        <div className="isolate flex min-h-dvh flex-col">
+        <div className="isolate flex min-h-dvh flex-col overflow-x-clip">
           <TooltipProvider>
             <MotionProvider>
               <SiteHeader />
-              <main id="main" className="flex-1">
+              <main id="main" tabIndex={-1} className="flex-1 outline-none">
                 {children}
               </main>
               <SiteFooter />

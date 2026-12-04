@@ -1,12 +1,12 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Stagger, StaggerItem } from "@/components/motion";
-import { ProjectCard } from "@/components/projects/project-card";
+import { Link } from "@/components/link";
+import { StackedCards } from "@/components/motion/stacked-cards";
+import { ProjectSlide } from "@/components/projects/project-slide";
 import { Section } from "@/components/section";
 import { buttonVariants } from "@/components/ui/button";
 import { featuredProjects, projects } from "@/content/projects";
 
-/** Home page: the featured projects, with a link to the Work page. */
+/** Home page: the featured projects as a deck of slides that stack while scrolling. */
 export function FeaturedWork({ index }: { index?: string }) {
   return (
     <Section
@@ -21,13 +21,11 @@ export function FeaturedWork({ index }: { index?: string }) {
         </Link>
       }
     >
-      <Stagger className="grid gap-x-10 gap-y-16 md:grid-cols-2 sm:gap-y-20">
-        {featuredProjects.map((project) => (
-          <StaggerItem key={project.slug}>
-            <ProjectCard project={project} />
-          </StaggerItem>
+      <StackedCards>
+        {featuredProjects.map((project, i) => (
+          <ProjectSlide key={project.slug} project={project} index={i} />
         ))}
-      </Stagger>
+      </StackedCards>
     </Section>
   );
 }

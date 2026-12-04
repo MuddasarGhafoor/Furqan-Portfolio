@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CtaBand } from "@/components/cta-band";
+import { PageTransition } from "@/components/motion";
 import { PageHeader } from "@/components/section";
 import { Principles } from "@/components/sections/principles";
 import { Story } from "@/components/sections/story";
@@ -14,12 +15,17 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <>
-      <PageHeader eyebrow="About" title="A developer who sweats the details" intro={about.statement} />
+    <PageTransition>
+      <PageHeader
+        eyebrow="About"
+        title="A developer who sweats the details"
+        intro={about.statement}
+        ribbon={["Detail-minded", "Performance first", "Accessible by default", "Design and code, together"]}
+      />
       <Story index="01" />
       <Principles index="02" />
       <Toolkit index="03" />
       <CtaBand title="Sound like a good fit?" />
-    </>
+    </PageTransition>
   );
 }
