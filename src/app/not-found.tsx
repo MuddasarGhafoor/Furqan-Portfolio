@@ -18,8 +18,8 @@ export default function NotFound() {
           <ArrowLeft data-icon="inline-start" />
           Back home
         </Link>
-        <Link href="/projects" className={buttonVariants({ variant: "outline", size: "xl" })}>
-          See projects
+        <Link href="/work" className={buttonVariants({ variant: "outline", size: "xl" })}>
+          See my work
         </Link>
       </div>
     </Container>

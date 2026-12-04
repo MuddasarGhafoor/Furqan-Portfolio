@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, Briefcase, MapPin } from "lucide-react";
+import { ArrowRight, Briefcase, MapPin } from "lucide-react";
 import { Container } from "@/components/container";
 import { CopyEmailButton } from "@/components/copy-email-button";
 import { LocalTime } from "@/components/local-time";
@@ -11,7 +11,7 @@ import { profile, stats, toolbelt } from "@/content/profile";
 export function Hero() {
   return (
     <section aria-labelledby="hero-title">
-      <Container className="grid gap-14 pt-12 pb-16 sm:pt-16 lg:grid-cols-12 lg:gap-12 lg:pt-20 lg:pb-20">
+      <Container className="grid gap-16 pt-14 pb-20 sm:pt-20 lg:grid-cols-12 lg:gap-14 lg:pt-24 lg:pb-28">
         <div className="flex flex-col justify-center lg:col-span-7">
           <FadeIn immediate>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -45,9 +45,9 @@ export function Hero() {
 
           <FadeIn immediate delay={0.24}>
             <div className="mt-9 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
-              <Link href="/#work" className={buttonVariants({ size: "xl" })}>
-                View selected work
-                <ArrowDown data-icon="inline-end" />
+              <Link href="/work" className={buttonVariants({ size: "xl" })}>
+                View my work
+                <ArrowRight data-icon="inline-end" />
               </Link>
               <CopyEmailButton />
             </div>
@@ -91,7 +91,7 @@ export function Hero() {
         </FadeIn>
       </Container>
 
-      <Container className="pb-20 sm:pb-24">
+      <Container className="pb-24 sm:pb-32">
         <FadeIn>
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
             {stats.map((s) => (
@@ -103,7 +103,7 @@ export function Hero() {
           </dl>
         </FadeIn>
         <FadeIn delay={0.05}>
-          <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
+          <div className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
             <p className="shrink-0 font-mono text-xs tracking-[0.12em] text-muted-foreground uppercase">
               Daily toolkit
             </p>

@@ -11,15 +11,15 @@ function initials(name: string) {
     .join("");
 }
 
-export function Testimonials() {
+export function Testimonials({ index }: { index?: string }) {
   return (
-    <Section id="testimonials" index="06" label="Kind words" title="What people say about working with me">
-      <Stagger className="grid gap-4 lg:grid-cols-3">
+    <Section index={index} label="Kind words" title="What people say about working with me">
+      <Stagger className="grid gap-5 lg:grid-cols-3">
         {testimonials.map((t) => (
-          <StaggerItem as="figure" key={t.name} className="flex flex-col rounded-2xl border bg-card p-6 sm:p-7">
+          <StaggerItem as="figure" key={t.name} className="flex flex-col rounded-2xl border bg-card p-7 sm:p-8">
             <Quote className="size-5 text-brand" aria-hidden="true" />
-            <blockquote className="mt-5 flex-1 leading-relaxed text-pretty">{t.quote}</blockquote>
-            <figcaption className="mt-7 flex items-center gap-3 border-t pt-5">
+            <blockquote className="mt-6 flex-1 leading-relaxed text-pretty">{t.quote}</blockquote>
+            <figcaption className="mt-8 flex items-center gap-3 border-t pt-6">
               <span
                 className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold"
                 aria-hidden="true"

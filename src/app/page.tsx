@@ -1,23 +1,19 @@
-import { About } from "@/components/home/about";
-import { Contact } from "@/components/home/contact";
-import { Experience } from "@/components/home/experience";
-import { Hero } from "@/components/home/hero";
-import { Services } from "@/components/home/services";
-import { Skills } from "@/components/home/skills";
-import { Testimonials } from "@/components/home/testimonials";
-import { Work } from "@/components/home/work";
+import { CtaBand } from "@/components/cta-band";
+import { AboutSnapshot } from "@/components/sections/about-snapshot";
+import { FeaturedWork } from "@/components/sections/featured-work";
+import { Hero } from "@/components/sections/hero";
+import { ServicesOverview } from "@/components/sections/services-overview";
+import { Testimonials } from "@/components/sections/testimonials";
 
 export default function HomePage() {
   return (
     <>
       <Hero />
-      <Work />
-      <About />
-      <Experience />
-      <Skills />
-      <Services />
-      <Testimonials />
-      <Contact />
+      <FeaturedWork index="01" />
+      <AboutSnapshot index="02" />
+      <ServicesOverview index="03" />
+      <Testimonials index="04" />
+      <CtaBand />
     </>
   );
 }

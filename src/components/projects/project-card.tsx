@@ -13,14 +13,14 @@ type ProjectCardProps = {
 /** A project card: preview panel, meta line, title, summary and stack. Links to the case study. */
 export function ProjectCard({ project, className }: ProjectCardProps) {
   return (
-    <Link href={`/projects/${project.slug}`} className={cn("group block rounded-2xl outline-offset-4", className)}>
+    <Link href={`/work/${project.slug}`} className={cn("group block rounded-2xl outline-offset-4", className)}>
       <div className="aspect-[16/10] overflow-hidden rounded-2xl border">
         <ProjectPreview
           project={project}
           windowClassName="transition-transform duration-500 ease-out group-hover:-translate-y-2"
         />
       </div>
-      <div className="mt-5 flex items-start justify-between gap-6">
+      <div className="mt-6 flex items-start justify-between gap-6">
         <div className="min-w-0">
           <p className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
             {project.category}
@@ -37,7 +37,7 @@ export function ProjectCard({ project, className }: ProjectCardProps) {
           <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:rotate-45" />
         </span>
       </div>
-      <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Tech stack">
+      <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Tech stack">
         {project.stack.slice(0, 4).map((tech) => (
           <li key={tech}>
             <Badge variant="outline" className="h-6 px-2.5 font-normal text-muted-foreground">

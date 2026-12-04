@@ -12,8 +12,8 @@ Personal portfolio of Furqan Arshad, a full-stack developer in Lahore building f
 ## Features
 
 - Light and dark mode that follows the system until the visitor picks one
-- Home page: hero, selected work, about, experience, toolkit, services, testimonials, contact
-- `/projects` with a category filter, and a case study page for every project
+- Pages: Home, Work (`/work`, with a category filter), About, Experience, Services, Contact
+- A case study page for every project at `/work/<slug>`
 - Drawn interface previews for each project (SVG, theme-aware, no stock images)
 - Contact form with validation that opens the visitor's email app, pre-filled
 - SEO: metadata, generated social image, sitemap and robots.txt
@@ -34,7 +34,7 @@ All text lives in `src/content/`:
 | File | What it holds |
 | --- | --- |
 | `profile.ts` | Name, intro, email, socials, stats, about text |
-| `projects.ts` | Case studies (cards and `/projects/<slug>` pages) |
+| `projects.ts` | Case studies (cards and `/work/<slug>` pages) |
 | `experience.ts` | Work history and education |
 | `skills.ts` | Toolkit groups |
 | `services.ts` | Services, process steps and working principles |

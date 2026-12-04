@@ -1,6 +1,6 @@
 /*
- * Case studies. Each one gets a card on the home page (if `featured`), a card on /projects
- * and its own page at /projects/<slug>.
+ * Case studies. Each one gets a card on the home page (if `featured`), a card on /work
+ * and its own page at /work/<slug>.
  *
  * PLACEHOLDER: these projects, clients and numbers are realistic examples, not real work.
  * Swap in your own projects (keep the same shape) before the site goes live.

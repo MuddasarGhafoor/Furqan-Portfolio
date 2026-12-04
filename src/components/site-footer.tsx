@@ -11,7 +11,7 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t">
-      <Container className="py-14">
+      <Container className="py-16 sm:py-20">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-6">
             <Logo />
@@ -24,18 +24,13 @@ export function SiteFooter() {
           <nav aria-label="Footer" className="md:col-span-3">
             <p className="font-mono text-xs tracking-[0.12em] text-muted-foreground uppercase">Sitemap</p>
             <ul className="mt-4 space-y-2.5 text-sm">
-              {navigation.map((item) => (
-                <li key={item.id}>
+              {[{ label: "Home", href: "/" }, ...navigation].map((item) => (
+                <li key={item.href}>
                   <Link href={item.href} className="transition-colors hover:text-muted-foreground">
                     {item.label}
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link href="/projects" className="transition-colors hover:text-muted-foreground">
-                  All projects
-                </Link>
-              </li>
             </ul>
           </nav>
 
@@ -55,7 +50,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col-reverse gap-4 border-t pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-16 flex flex-col-reverse gap-4 border-t pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {year} {profile.name}. All rights reserved.
           </p>

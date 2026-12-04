@@ -41,7 +41,7 @@ export function ProjectFilter({ categories, items }: { categories: string[]; ite
         </ToggleGroup>
       </div>
 
-      <motion.ul layout className="mt-12 grid gap-x-8 gap-y-14 md:grid-cols-2">
+      <motion.ul layout className="mt-14 grid gap-x-10 gap-y-16 sm:mt-16 sm:gap-y-20 md:grid-cols-2">
         <AnimatePresence mode="popLayout" initial={false}>
           {visible.map((item) => (
             <motion.li

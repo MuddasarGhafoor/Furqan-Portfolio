@@ -18,19 +18,19 @@ export function generateStaticParams() {
   return projects.map((project) => ({ slug: project.slug }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/projects/[slug]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/work/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const project = getProject(slug);
   if (!project) return {};
   return {
     title: project.name,
     description: project.tagline,
-    alternates: { canonical: `/projects/${project.slug}` },
+    alternates: { canonical: `/work/${project.slug}` },
     openGraph: { title: project.name, description: project.tagline, type: "article" },
   };
 }
 
-export default async function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
+export default async function ProjectPage({ params }: PageProps<"/work/[slug]">) {
   const { slug } = await params;
   const project = getProject(slug);
   if (!project) notFound();
@@ -45,18 +45,18 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
 
   return (
     <article>
-      <Container className="pt-10 sm:pt-14">
+      <Container className="pt-12 sm:pt-16">
         <FadeIn immediate>
           <Link
-            href="/projects"
+            href="/work"
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
-            All projects
+            All work
           </Link>
         </FadeIn>
 
-        <FadeIn immediate delay={0.05} className="mt-10 max-w-4xl">
+        <FadeIn immediate delay={0.05} className="mt-12 max-w-4xl sm:mt-14">
           <p className="font-mono text-xs tracking-[0.12em] text-muted-foreground uppercase">
             <span className="text-brand">Case study</span>
             <span className="mx-2 opacity-50">/</span>
@@ -90,7 +90,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
         </FadeIn>
 
         <FadeIn immediate delay={0.1}>
-          <dl className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
+          <dl className="mt-14 grid grid-cols-2 sm:mt-16 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
             {meta.map((m) => (
               <div key={m.label} className="bg-background p-5">
                 <dt className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">{m.label}</dt>
@@ -101,13 +101,13 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
         </FadeIn>
 
         <FadeIn immediate delay={0.15} y={28}>
-          <div className="mt-6 aspect-[4/3] overflow-hidden rounded-2xl border sm:aspect-[16/9]">
+          <div className="mt-8 aspect-[4/3] overflow-hidden rounded-2xl border sm:aspect-[16/9]">
             <ProjectPreview project={project} />
           </div>
         </FadeIn>
 
         <FadeIn>
-          <dl className="mt-6 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
+          <dl className="mt-8 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
             {project.metrics.map((m) => (
               <div key={m.label} className="flex flex-col gap-2 bg-background p-6 sm:p-8">
                 <dt className="order-2 text-sm text-muted-foreground">{m.label}</dt>
@@ -117,7 +117,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           </dl>
         </FadeIn>
 
-        <div className="mt-20 sm:mt-24">
+        <div className="mt-28 sm:mt-36">
           <StorySection title="Overview">
             <p>{project.overview}</p>
           </StorySection>
@@ -160,10 +160,10 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
       </Container>
 
       {/* Next project */}
-      <Container className="pt-8 pb-20 sm:pb-24">
+      <Container className="pt-12 pb-24 sm:pb-32">
         <FadeIn>
           <Link
-            href={`/projects/${next.slug}`}
+            href={`/work/${next.slug}`}
             className="group grid items-center gap-6 rounded-3xl border bg-card p-6 transition-colors hover:border-foreground/20 sm:grid-cols-[1fr_auto] sm:p-8 md:grid-cols-[1fr_280px]"
           >
             <div>
@@ -189,7 +189,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
 function StorySection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <FadeIn>
-      <section className="grid gap-4 border-t py-10 md:grid-cols-12 md:gap-8 md:py-12">
+      <section className="grid gap-4 border-t py-14 md:grid-cols-12 md:gap-10 md:py-20">
         <h2 className="text-lg font-semibold tracking-tight md:col-span-4">{title}</h2>
         <div className="text-lg leading-relaxed text-pretty text-muted-foreground md:col-span-8">{children}</div>
       </section>

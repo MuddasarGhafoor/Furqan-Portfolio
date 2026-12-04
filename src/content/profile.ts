@@ -36,14 +36,19 @@ export const socials: SocialLink[] = [
   { label: "X", href: "https://x.com/", handle: "@furqanarshad", icon: "x" }, // PLACEHOLDER
 ];
 
-/** Header and footer links. `id` is the home page section each one scrolls to. */
+/** Header and footer links: one page each. */
 export const navigation = [
-  { id: "work", label: "Work", href: "/#work" },
-  { id: "about", label: "About", href: "/#about" },
-  { id: "experience", label: "Experience", href: "/#experience" },
-  { id: "services", label: "Services", href: "/#services" },
-  { id: "contact", label: "Contact", href: "/#contact" },
+  { label: "Work", href: "/work" },
+  { label: "About", href: "/about" },
+  { label: "Experience", href: "/experience" },
+  { label: "Services", href: "/services" },
+  { label: "Contact", href: "/contact" },
 ] as const;
+
+/** True when `pathname` is the page for `href` or one of its sub-pages (e.g. /work/relay-chat). */
+export function isActivePath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export const stats = [
   { value: "3+", label: "Years building for the web" },
