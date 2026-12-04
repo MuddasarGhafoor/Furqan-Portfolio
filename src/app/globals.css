@@ -1,0 +1,549 @@
+@import "tailwindcss";
+
+@theme {
+  /* Primary colors - Almost Black / Dark Brown */
+  --color-primary: #0a0908;
+  --color-primary-light: #1a1614;
+  --color-primary-dark: #050404;
+  --color-primary-darkest: #020101;
+  
+  /* Secondary colors - Dark Slate Blue */
+  --color-secondary: #22333b;
+  --color-secondary-light: #2d444e;
+  --color-secondary-dark: #18242a;
+  --color-secondary-darkest: #0d1519;
+  
+  /* Tertiary colors - Warm Cream */
+  --color-tertiary: #eae0d5;
+  --color-tertiary-light: #f5ede5;
+  --color-tertiary-dark: #d4c8b8;
+  --color-tertiary-darkest: #bfb09e;
+  
+  /* Quaternary colors - Warm Beige */
+  --color-quaternary: #c6ac8f;
+  --color-quaternary-light: #d6c0a8;
+  --color-quaternary-dark: #b09578;
+  --color-quaternary-darkest: #9a7f64;
+  
+  /* Quinary colors - Earthy Brown */
+  --color-quinary: #5e503f;
+  --color-quinary-light: #786854;
+  --color-quinary-dark: #453a2d;
+  --color-quinary-darkest: #2f261d;
+  
+  /* Background variations - DARK */
+  --color-bg: #0a0908;
+  --color-bg-light: #1a1614;
+  --color-bg-dark: #050404;
+  --color-bg-surface: #0d0a09;
+  
+  /* Surface colors - DARK */
+  --color-surface: #1a1614;
+  --color-card: rgba(26, 22, 20, 0.7);
+  --color-card-solid: #1a1614;
+  
+  /* Text colors - LIGHT */
+  --color-text: #eae0d5;
+  --color-text-light: #f5ede5;
+  --color-text-secondary: #c6ac8f;
+  --color-text-muted: #9a7f64;
+  
+  /* Border colors */
+  --color-border: rgba(234, 224, 213, 0.12);
+  --color-border-light: rgba(234, 224, 213, 0.06);
+  --color-border-medium: rgba(198, 172, 143, 0.2);
+  
+  /* Shadow colors */
+  --color-shadow: rgba(0, 0, 0, 0.6);
+  --color-shadow-light: rgba(0, 0, 0, 0.3);
+
+  /* Fonts */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+
+  /* Box shadows (used as shadow-glass, shadow-glow-quaternary, ... utilities) */
+  --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.6);
+  --shadow-glow-primary: 0 0 40px rgba(10, 9, 8, 0.3);
+  --shadow-glow-secondary: 0 0 40px rgba(34, 51, 59, 0.2);
+  --shadow-glow-tertiary: 0 0 40px rgba(234, 224, 213, 0.1);
+  --shadow-glow-quaternary: 0 0 40px rgba(198, 172, 143, 0.35);
+  --shadow-glow-quinary: 0 0 40px rgba(94, 80, 63, 0.2);
+  --shadow-neon-warm: 0 0 20px rgba(198, 172, 143, 0.3), 0 0 60px rgba(198, 172, 143, 0.1);
+
+  /* Animations */
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-glow: glow 2s ease-in-out infinite;
+  --animate-slide-up: slideUp 0.8s ease-out forwards;
+  --animate-slide-in-left: slideInLeft 0.8s ease-out forwards;
+  --animate-slide-in-right: slideInRight 0.8s ease-out forwards;
+  --animate-fade-in: fadeIn 0.8s ease-out forwards;
+  --animate-scale-in: scaleIn 0.6s ease-out forwards;
+  --animate-spin-slow: spin 8s linear infinite;
+  --animate-bounce-slow: bounce 3s ease-in-out infinite;
+  --animate-pulse-slow: pulse 3s ease-in-out infinite;
+  --animate-shimmer: shimmer 2s linear infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-20px); }
+  }
+
+  @keyframes glow {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    0% { opacity: 0; transform: translateY(40px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes slideInLeft {
+    0% { opacity: 0; transform: translateX(-60px); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes slideInRight {
+    0% { opacity: 0; transform: translateX(60px); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes fadeIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
+  @keyframes scaleIn {
+    0% { opacity: 0; transform: scale(0.8); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+}
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  /* scroll-behavior only applies to the scrolling container, never to `*` */
+  html {
+    scroll-behavior: smooth;
+    /* keep anchored sections clear of the fixed navbar */
+    scroll-padding-top: 6rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  ::selection {
+    background-color: var(--color-quaternary);
+    color: var(--color-primary-darkest);
+  }
+
+  ::-moz-selection {
+    background-color: var(--color-quaternary);
+    color: var(--color-primary-darkest);
+  }
+
+  html,
+  body {
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-bg-dark);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-quaternary);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-quaternary-light);
+  }
+}
+
+@layer components {
+  .glass {
+    background: var(--color-card);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--color-border);
+    box-shadow: 0 8px 32px var(--color-shadow);
+  }
+
+  .glass-solid {
+    background: var(--color-card-solid);
+    border: 1px solid var(--color-border);
+    box-shadow: 0 8px 32px var(--color-shadow);
+  }
+
+  .glass-hover {
+    transition: all 0.3s;
+  }
+
+  .glass-hover:hover {
+    background: rgba(26, 22, 20, 0.9);
+  }
+
+  /* Gradient Text Variations */
+  .gradient-text {
+    background: linear-gradient(135deg, var(--color-tertiary), var(--color-quaternary-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .gradient-text-reverse {
+    background: linear-gradient(135deg, var(--color-quaternary-light), var(--color-tertiary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .gradient-text-secondary {
+    background: linear-gradient(135deg, var(--color-quaternary), var(--color-quinary-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .gradient-text-warm {
+    background: linear-gradient(135deg, var(--color-tertiary), var(--color-quinary-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Gradient Background Variations */
+  .gradient-bg {
+    background: linear-gradient(135deg, var(--color-secondary), var(--color-secondary-light));
+  }
+
+  .gradient-bg-reverse {
+    background: linear-gradient(135deg, var(--color-secondary-light), var(--color-secondary));
+  }
+
+  /*
+    Always rendered under `text-primary-darkest` (CTA buttons, active tab pills,
+    avatar and icon circles, progress bars). The old quinary pair (#5e503f →
+    #786854) put near-black text on dark brown at roughly 1.7:1 — illegible.
+    The quaternary pair matches .btn-primary and clears 9:1.
+  */
+  .gradient-bg-warm {
+    background: linear-gradient(135deg, var(--color-quaternary-light), var(--color-quaternary-dark));
+  }
+
+  .gradient-bg-soft {
+    background: linear-gradient(135deg, var(--color-primary-light), var(--color-secondary));
+  }
+
+  .gradient-bg-mixed {
+    background: linear-gradient(135deg, var(--color-secondary), var(--color-quinary));
+  }
+
+  .gradient-bg-cream {
+    background: linear-gradient(135deg, var(--color-tertiary), var(--color-quaternary));
+  }
+
+  .gradient-bg-earth {
+    background: linear-gradient(135deg, var(--color-quinary), var(--color-secondary));
+  }
+
+  .section-padding {
+    padding-top: 5rem;
+    padding-bottom: 5rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .section-padding {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .section-padding {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+
+  .section-title {
+    font-size: 1.875rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--color-tertiary), var(--color-quaternary-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  @media (min-width: 640px) {
+    .section-title {
+      font-size: 2.25rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .section-title {
+      font-size: 3rem;
+    }
+  }
+
+  .section-subtitle {
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+    max-width: 42rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  @media (min-width: 640px) {
+    .section-subtitle {
+      font-size: 1rem;
+    }
+  }
+
+  /* Button Variations */
+  .btn-primary {
+    padding: 0.75rem 1.5rem;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, var(--color-quaternary), var(--color-quaternary-dark));
+    color: var(--color-primary-darkest);
+    font-weight: 600;
+    transition: all 0.3s;
+    box-shadow: 0 10px 15px -3px var(--color-shadow);
+  }
+
+  .btn-primary:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 40px rgba(198, 172, 143, 0.3);
+  }
+
+  .btn-secondary {
+    padding: 0.75rem 1.5rem;
+    border-radius: 9999px;
+    background: var(--color-secondary);
+    color: var(--color-text-light);
+    font-weight: 600;
+    transition: all 0.3s;
+    box-shadow: 0 10px 15px -3px var(--color-shadow);
+    border: 1px solid var(--color-border);
+  }
+
+  .btn-secondary:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 40px var(--color-shadow-light);
+    border-color: var(--color-quaternary);
+  }
+
+  .btn-tertiary {
+    padding: 0.75rem 1.5rem;
+    border-radius: 9999px;
+    background: var(--color-primary);
+    color: var(--color-tertiary);
+    font-weight: 600;
+    transition: all 0.3s;
+    box-shadow: 0 10px 15px -3px var(--color-shadow);
+    border: 1px solid var(--color-quaternary);
+  }
+
+  .btn-tertiary:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 40px rgba(198, 172, 143, 0.15);
+    background: var(--color-quaternary);
+    color: var(--color-primary-darkest);
+  }
+
+  .btn-quaternary {
+    padding: 0.75rem 1.5rem;
+    border-radius: 9999px;
+    background: var(--color-quaternary);
+    color: var(--color-primary-darkest);
+    font-weight: 600;
+    transition: all 0.3s;
+    box-shadow: 0 10px 15px -3px var(--color-shadow);
+  }
+
+  .btn-quaternary:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 40px rgba(198, 172, 143, 0.3);
+  }
+
+  .btn-quinary {
+    padding: 0.75rem 1.5rem;
+    border-radius: 9999px;
+    background: var(--color-quinary);
+    color: var(--color-text-light);
+    font-weight: 600;
+    transition: all 0.3s;
+    box-shadow: 0 10px 15px -3px var(--color-shadow);
+  }
+
+  .btn-quinary:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 40px rgba(94, 80, 63, 0.3);
+  }
+
+  .btn-outline {
+    padding: 0.75rem 1.5rem;
+    border-radius: 9999px;
+    border: 2px solid var(--color-quaternary);
+    color: var(--color-quaternary);
+    font-weight: 600;
+    transition: all 0.3s;
+  }
+
+  .btn-outline:hover {
+    background: var(--color-quaternary);
+    color: var(--color-primary-darkest);
+    box-shadow: 0 0 40px rgba(198, 172, 143, 0.2);
+  }
+
+  .card-hover {
+    transition: all 0.3s;
+  }
+
+  .card-hover:hover {
+    transform: scale(1.02);
+    box-shadow: 0 0 40px var(--color-shadow);
+    border-color: var(--color-quaternary);
+  }
+
+  /* Special Effects */
+  .neon-glow-warm {
+    box-shadow: 0 0 20px rgba(198, 172, 143, 0.3), 0 0 60px rgba(198, 172, 143, 0.1);
+  }
+
+  .neon-glow-hover {
+    transition: all 0.3s;
+  }
+
+  .neon-glow-hover:hover {
+    box-shadow: 0 0 30px rgba(198, 172, 143, 0.4), 0 0 80px rgba(198, 172, 143, 0.15);
+  }
+
+  /*
+    Testimonial slide reveal. Remounting via `key={activeIndex}` replays this,
+    so the carousel advances without depending on an exit-animation callback.
+  */
+  .testimonial-in {
+    animation: testimonialIn 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes testimonialIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .testimonial-in {
+      animation-duration: 1ms;
+    }
+  }
+
+  /* Mobile nav panel — same deterministic enter/leave as the project modal. */
+  .nav-panel-in {
+    animation: navPanelIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .nav-panel-out {
+    animation: navPanelIn 220ms cubic-bezier(0.55, 0, 1, 0.45) reverse both;
+  }
+
+  @keyframes navPanelIn {
+    from { opacity: 0; transform: translateX(100%); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-panel-in,
+    .nav-panel-out {
+      animation-duration: 1ms;
+    }
+  }
+
+  /*
+    Modal enter/leave. CSS animations start on mount, so the panel can never get
+    stuck invisible the way a requestAnimationFrame-gated reveal can in a
+    backgrounded tab.
+  */
+  .modal-backdrop-in {
+    animation: modalBackdropIn 200ms ease-out both;
+  }
+
+  .modal-backdrop-out {
+    animation: modalBackdropIn 200ms ease-in reverse both;
+  }
+
+  .modal-panel-in {
+    animation: modalPanelIn 200ms ease-out both;
+  }
+
+  .modal-panel-out {
+    animation: modalPanelIn 200ms ease-in reverse both;
+  }
+
+  @keyframes modalBackdropIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes modalPanelIn {
+    from { opacity: 0; transform: scale(0.95) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal-backdrop-in,
+    .modal-backdrop-out,
+    .modal-panel-in,
+    .modal-panel-out {
+      animation-duration: 1ms;
+    }
+  }
+
+  /* Scrollbar for the project modal (previously inline styled-jsx) */
+  .modal-container {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(198, 172, 143, 0.4) rgba(0, 0, 0, 0.2);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-container::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .modal-container::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 9999px;
+  }
+
+  .modal-container::-webkit-scrollbar-thumb {
+    background: rgba(198, 172, 143, 0.4);
+    border-radius: 9999px;
+  }
+}
