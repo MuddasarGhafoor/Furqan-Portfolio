@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/section";
 import { Principles } from "@/components/sections/principles";
 import { Story } from "@/components/sections/story";
 import { Toolkit } from "@/components/sections/toolkit";
-import { about } from "@/content/profile";
+import { about, profile } from "@/content/profile";
 
 export const metadata: Metadata = {
   title: "About",
@@ -17,14 +17,14 @@ export default function AboutPage() {
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="About"
+        crumb="About · Furqan Arshad"
         title="A developer who sweats the details"
         intro={about.statement}
-        ribbon={["Detail-minded", "Performance first", "Accessible by default", "Design and code, together"]}
+        tag={{ title: "About", lines: [profile.location, "3+ years building", "BS Software Engineering"] }}
       />
-      <Story index="01" />
-      <Principles index="02" />
-      <Toolkit index="03" />
+      <Story />
+      <Principles />
+      <Toolkit />
       <CtaBand title="Sound like a good fit?" />
     </PageTransition>
   );

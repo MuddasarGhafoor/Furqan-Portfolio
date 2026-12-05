@@ -1,67 +1,50 @@
-import { FadeIn, RevealText, Stagger, StaggerItem } from "@/components/motion";
-import { TimelineDot, TimelineRail } from "@/components/motion/timeline";
+import { ClothCard } from "@/components/cloth";
+import { FadeIn } from "@/components/motion";
 import { Section } from "@/components/section";
-import { Badge } from "@/components/ui/badge";
+import { StitchRail } from "@/components/stitch-rail";
 import { experience } from "@/content/experience";
 
-/*
- * Experience page: roles as a timeline, newest first.
- * The rail sits at left-2 on phones and in the middle of the 4rem gap after the 13rem date
- * column on wider screens (13rem + 2rem = 15rem).
- */
-const rail = "left-2 md:left-[15rem]";
-
-export function WorkHistory({ index }: { index?: string }) {
+export function WorkHistory() {
   return (
-    <Section
-      index={index}
-      label="Work history"
-      title="Teams I've built with"
-      intro="What I did at each place, and what changed because of it."
-    >
-      <TimelineRail railClassName={rail}>
-        <ol>
-          {experience.map((job) => (
-            <li
-              key={`${job.company}-${job.role}`}
-              className="relative grid gap-4 pb-16 pl-10 last:pb-0 sm:pb-20 md:grid-cols-[13rem_1fr] md:gap-16 md:pl-0"
-            >
-              <TimelineDot className={rail} />
-
-              <FadeIn x={-30} y={0} className="md:sticky md:top-28 md:self-start">
-                <p className="font-mono text-sm text-foreground">{job.period}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{job.location}</p>
-              </FadeIn>
-
-              <div>
-                <RevealText as="h3" className="text-xl font-semibold tracking-tight sm:text-2xl">
-                  {[job.role, <span key="at" className="font-normal text-muted-foreground">at</span>, job.company]}
-                </RevealText>
-                <FadeIn blur delay={0.2}>
-                  <p className="mt-4 text-[1.0625rem] leading-relaxed text-pretty text-muted-foreground">{job.summary}</p>
-                </FadeIn>
-                <Stagger as="ul" stagger={0.12} delay={0.3} className="mt-6 space-y-3">
-                  {job.highlights.map((h) => (
-                    <StaggerItem as="li" variant="left" key={h} className="flex gap-3 leading-relaxed">
-                      <span className="mt-[0.75em] h-px w-3 shrink-0 bg-brand" aria-hidden="true" />
+    <Section title="Work history" intro="Most recent first. Each role shaped how I plan, build and hand over work.">
+      <ol className="relative space-y-12">
+        <StitchRail className="top-2 bottom-2 left-[7px] md:left-[calc(12rem+1.5rem)]" />
+        {experience.map((role) => (
+          <li key={`${role.company}-${role.role}`} className="relative grid gap-5 pl-10 md:grid-cols-[12rem_1fr] md:gap-12 md:pl-0">
+            <span
+              aria-hidden="true"
+              className="absolute top-2 left-0 size-4 rounded-full border-2 border-brand bg-background md:left-[calc(12rem+1.5rem-7px)]"
+            />
+            <FadeIn x={-12} y={0} className="md:sticky md:top-28 md:self-start md:pr-6 md:text-right">
+              <p className="font-display font-semibold tabular-nums">{role.period}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{role.location}</p>
+            </FadeIn>
+            <ClothCard strips={10} depth={18}>
+              <article className="stitch relative rounded-2xl border bg-card p-7 transition-colors duration-200 group-hover:border-foreground/25 sm:p-9">
+                <h3 className="text-2xl font-semibold tracking-tight">
+                  {role.role} <span className="text-muted-foreground">at</span> <span className="text-brand">{role.company}</span>
+                </h3>
+                <p className="mt-3 leading-relaxed text-muted-foreground">{role.summary}</p>
+                <ul className="mt-6 space-y-2.5">
+                  {role.highlights.map((h) => (
+                    <li key={h} className="flex gap-3 leading-relaxed">
+                      <span aria-hidden="true" className="mt-[0.7em] h-px w-3 shrink-0 bg-brand" />
                       {h}
-                    </StaggerItem>
+                    </li>
                   ))}
-                </Stagger>
-                <Stagger as="ul" stagger={0.06} delay={0.5} className="mt-7 flex flex-wrap gap-1.5" aria-label="Tech used">
-                  {job.stack.map((tech) => (
-                    <StaggerItem as="li" variant="scale" key={tech}>
-                      <Badge variant="secondary" className="h-6 px-2.5 font-normal">
-                        {tech}
-                      </Badge>
-                    </StaggerItem>
+                </ul>
+                <ul className="mt-6 flex flex-wrap gap-2 border-t border-dashed border-thread pt-5">
+                  {role.stack.map((s) => (
+                    <li key={s} className="rounded-full border border-dashed border-thread px-3 py-1 text-xs">
+                      {s}
+                    </li>
                   ))}
-                </Stagger>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </TimelineRail>
+                </ul>
+              </article>
+            </ClothCard>
+          </li>
+        ))}
+      </ol>
     </Section>
   );
 }

@@ -1,0 +1,341 @@
+/* Project previews: the drawn interfaces play like short screen recordings (see components/projects/project-preview.tsx). */
+.pv {
+  animation: pv-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--d, 0s) * 0.6);
+  animation-play-state: paused;
+  transform-box: fill-box;
+}
+[data-play="on"] .pv {
+  animation-play-state: running;
+}
+.pv-fade {
+  animation-name: pv-fade;
+}
+.pv-pop {
+  animation-name: pv-pop;
+  transform-origin: center;
+}
+.pv-left {
+  animation-name: pv-left;
+}
+.pv-right {
+  animation-name: pv-right;
+}
+.pv-grow-y {
+  animation-name: pv-grow-y;
+  animation-duration: 0.7s;
+  transform-origin: 50% 100%;
+}
+.pv-grow-x {
+  animation-name: pv-grow-x;
+  animation-duration: 0.8s;
+  transform-origin: 0% 50%;
+}
+.pv-spin {
+  animation-name: pv-spin;
+  animation-duration: 0.9s;
+  transform-origin: center;
+}
+/* Strokes drawn with pathLength="1". */
+.pv-draw {
+  stroke-dasharray: 1;
+  animation-name: pv-draw;
+  animation-duration: 1.2s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+/* Text that types itself out, left to right. */
+.pv-type {
+  animation-name: pv-type;
+  animation-duration: 0.7s;
+  animation-timing-function: steps(28, end);
+}
+/* Ambient loops that keep running once the scene has built. */
+.pv-loop-pulse {
+  opacity: 0;
+  animation: pv-pulse 2.2s ease-out infinite;
+  animation-delay: calc(var(--d, 0s) * 0.6);
+  animation-play-state: paused;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pv-loop-blink {
+  animation: pv-blink 1.1s steps(1, end) infinite;
+  animation-play-state: paused;
+}
+.pv-loop-bounce {
+  animation: pv-bounce 1.2s ease-in-out infinite;
+  animation-delay: calc(var(--d, 0s) * 0.6);
+  animation-play-state: paused;
+  transform-box: fill-box;
+}
+.pv-loop-breathe {
+  animation: pv-breathe 3s ease-in-out infinite;
+  animation-delay: calc(var(--d, 0s) * 0.6);
+  animation-play-state: paused;
+}
+[data-play="on"] :is(.pv-loop-pulse, .pv-loop-blink, .pv-loop-bounce, .pv-loop-breathe, .pv-cursor) {
+  animation-play-state: running;
+}
+
+@keyframes pv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes pv-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pv-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes pv-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes pv-right {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+@keyframes pv-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes pv-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pv-spin {
+  from {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.7);
+  }
+}
+@keyframes pv-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pv-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes pv-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+@keyframes pv-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes pv-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes pv-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* A mouse pointer that moves around each scene, like a screen recording. */
+.pv-cursor {
+  animation-duration: 9s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  animation-iteration-count: infinite;
+  animation-play-state: paused;
+}
+.pv-cursor-analytics {
+  animation-name: pv-cursor-analytics;
+}
+.pv-cursor-commerce {
+  animation-name: pv-cursor-commerce;
+}
+.pv-cursor-chat {
+  animation-name: pv-cursor-chat;
+}
+.pv-cursor-clinic {
+  animation-name: pv-cursor-clinic;
+}
+.pv-cursor-assistant {
+  animation-name: pv-cursor-assistant;
+}
+.pv-cursor-finance {
+  animation-name: pv-cursor-finance;
+}
+@keyframes pv-cursor-analytics {
+  0%,
+  8% {
+    transform: translate(980px, 560px);
+  }
+  24%,
+  32% {
+    transform: translate(330px, 232px);
+  }
+  48%,
+  60% {
+    transform: translate(612px, 368px);
+  }
+  76%,
+  86% {
+    transform: translate(790px, 145px);
+  }
+  100% {
+    transform: translate(980px, 560px);
+  }
+}
+@keyframes pv-cursor-commerce {
+  0%,
+  8% {
+    transform: translate(980px, 560px);
+  }
+  24%,
+  34% {
+    transform: translate(184px, 330px);
+  }
+  50%,
+  58% {
+    transform: translate(356px, 330px);
+  }
+  74%,
+  88% {
+    transform: translate(780px, 474px);
+  }
+  100% {
+    transform: translate(980px, 560px);
+  }
+}
+@keyframes pv-cursor-chat {
+  0%,
+  8% {
+    transform: translate(980px, 560px);
+  }
+  26%,
+  36% {
+    transform: translate(150px, 286px);
+  }
+  54%,
+  64% {
+    transform: translate(398px, 384px);
+  }
+  80%,
+  90% {
+    transform: translate(834px, 512px);
+  }
+  100% {
+    transform: translate(980px, 560px);
+  }
+}
+@keyframes pv-cursor-clinic {
+  0%,
+  8% {
+    transform: translate(980px, 560px);
+  }
+  26%,
+  36% {
+    transform: translate(470px, 290px);
+  }
+  54%,
+  64% {
+    transform: translate(780px, 450px);
+  }
+  80%,
+  90% {
+    transform: translate(800px, 145px);
+  }
+  100% {
+    transform: translate(980px, 560px);
+  }
+}
+@keyframes pv-cursor-assistant {
+  0%,
+  8% {
+    transform: translate(980px, 560px);
+  }
+  26%,
+  36% {
+    transform: translate(420px, 364px);
+  }
+  54%,
+  64% {
+    transform: translate(372px, 404px);
+  }
+  80%,
+  90% {
+    transform: translate(792px, 484px);
+  }
+  100% {
+    transform: translate(980px, 560px);
+  }
+}
+@keyframes pv-cursor-finance {
+  0%,
+  8% {
+    transform: translate(980px, 560px);
+  }
+  26%,
+  36% {
+    transform: translate(272px, 300px);
+  }
+  54%,
+  64% {
+    transform: translate(712px, 200px);
+  }
+  80%,
+  90% {
+    transform: translate(720px, 400px);
+  }
+  100% {
+    transform: translate(980px, 560px);
+  }
+}
+
+/* Inside the bent copies of a cloth card, show each scene finished and still. */
+[data-cloth-copy] :is(.pv, [class*="pv-loop-"]) {
+  animation: none !important;
+}
+[data-cloth-copy] :is(.pv-loop-pulse, .pv-cursor) {
+  display: none;
+}

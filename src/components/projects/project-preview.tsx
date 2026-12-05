@@ -1,4 +1,3 @@
-import { Parallax } from "@/components/motion";
 import { PreviewPlayer } from "@/components/projects/preview-player";
 import type { PreviewKind, Project } from "@/content/projects";
 import { cn } from "@/lib/utils";
@@ -33,8 +32,6 @@ type ProjectPreviewProps = {
   className?: string;
   /** Classes for the drawn window, e.g. a hover lift from the parent card. */
   windowClassName?: string;
-  /** Let the window drift inside its panel while the page scrolls. */
-  parallax?: boolean;
   /** When the panel is narrower than the drawing: keep it centered, or pinned to the left edge. */
   align?: "center" | "left";
 };
@@ -43,7 +40,6 @@ export function ProjectPreview({
   project,
   className,
   windowClassName,
-  parallax = false,
   align = "center",
 }: ProjectPreviewProps) {
   const Scene = scenes[project.preview];
@@ -51,7 +47,6 @@ export function ProjectPreview({
     <svg
       viewBox="0 0 960 600"
       preserveAspectRatio={align === "left" ? "xMinYMin slice" : "xMidYMin slice"}
-      // overflow-visible: the window continues below the canvas, so drifting up never shows a cut edge.
       className={cn("absolute inset-0 size-full overflow-visible font-sans select-none", windowClassName)}
       aria-hidden="true"
     >
@@ -69,13 +64,7 @@ export function ProjectPreview({
       )}
       style={{ "--hue": project.hue } as React.CSSProperties}
     >
-      {parallax ? (
-        <Parallax className="absolute inset-0" y={[36, -36]}>
-          {svg}
-        </Parallax>
-      ) : (
-        svg
-      )}
+      {svg}
     </PreviewPlayer>
   );
 }

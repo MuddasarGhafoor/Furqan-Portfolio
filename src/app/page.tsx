@@ -10,10 +10,10 @@ export default function HomePage() {
   return (
     <PageTransition>
       <Hero />
-      <FeaturedWork index="01" />
-      <AboutSnapshot index="02" />
-      <ServicesOverview index="03" />
-      <Testimonials index="04" />
+      <FeaturedWork />
+      <AboutSnapshot />
+      <ServicesOverview />
+      <Testimonials />
       <CtaBand />
     </PageTransition>
   );

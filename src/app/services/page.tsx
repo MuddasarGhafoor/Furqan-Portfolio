@@ -16,13 +16,13 @@ export default function ServicesPage() {
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="Services"
+        crumb="Services · Furqan Arshad"
         title="How I can help"
         intro="Whether you need a full product or a sharper version of the one you have, I can take it from idea to launch, and stay around after."
-        ribbon={["Product builds", "Design to code", "Performance audits", "Ongoing support"]}
+        tag={{ title: "Services", lines: ["Product builds", "Design to code", "Performance audits"] }}
       />
-      <ServicesList index="01" />
-      <Process index="02" />
+      <ServicesList />
+      <Process />
       <CtaBand />
     </PageTransition>
   );

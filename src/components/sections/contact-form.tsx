@@ -84,13 +84,13 @@ export function ContactForm() {
   }
 
   return (
-    <form ref={scope} noValidate onSubmit={handleSubmit} className="rounded-2xl border bg-card shadow-xs">
-      <div className="border-b px-6 py-4 sm:px-8">
+    <form ref={scope} noValidate onSubmit={handleSubmit} className="stitch rounded-2xl border bg-card">
+      <div className="border-b border-dashed border-thread px-6 py-4 sm:px-8">
         <p className="font-semibold">Send a message</p>
         <p className="mt-0.5 text-sm text-muted-foreground">Fields marked * are required.</p>
       </div>
 
-      <Stagger stagger={0.08} delay={0.35} className="grid gap-5 p-6 sm:grid-cols-2 sm:p-8">
+      <Stagger stagger={0.04} delay={0.1} className="grid gap-5 p-6 sm:grid-cols-2 sm:p-8">
         <Field id="name" label="Name *" error={errors.name}>
           <Input
             id="name"
@@ -157,7 +157,7 @@ export function ContactForm() {
         </Field>
       </Stagger>
 
-      <div className="flex flex-col-reverse gap-4 border-t px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <div className="flex flex-col-reverse gap-4 border-t border-dashed border-thread px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p className="text-sm text-muted-foreground">Opens in your email app, ready to send.</p>
         <Button type="submit" size="xl" className="overflow-hidden">
           {/* After each send, a fresh paper plane flies in to replace the one that left. */}
@@ -166,7 +166,7 @@ export function ContactForm() {
             className="inline-flex"
             initial={launches ? { x: -18, y: 18, opacity: 0 } : false}
             animate={{ x: 0, y: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.25, ease: easeOut }}
+            transition={{ duration: 0.4, delay: 0.1, ease: easeOut }}
           >
             <Send data-icon="inline-start" />
           </motion.span>

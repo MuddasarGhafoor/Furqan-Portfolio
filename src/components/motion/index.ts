@@ -1,30 +1,18 @@
 /*
  * The site's animation toolkit. Import from "@/components/motion".
+ * Everything is short (about half a second) and moves only transform and opacity.
  *
  *   FadeIn, Stagger/StaggerItem  entrances when content scrolls into view
- *   RevealText                   headlines that rise word by word (or letter by letter)
- *   ScrollRevealText             paragraphs that light up word by word while scrolling
- *   ClipReveal                   a wipe that uncovers images and panels
- *   DrawLine                     hairlines that draw themselves
- *   Parallax                     scroll-linked drift, zoom and fade
+ *   RevealLines                  headlines whose lines slide up out of a mask
  *   CountUp                      numbers that count up
- *   Marquee                      endless ribbons that react to scroll speed
  *   Magnetic                     buttons that lean toward the mouse
- *   RotatingWords                a headline line that keeps changing
- *   PageTransition               slide transitions between pages
+ *   PageTransition               quick transitions between pages
+ *
+ * Cloth (bending cards, the WebGL hero banner, hanging tags) lives in "@/components/cloth".
  */
 
-export { MotionProvider, FadeIn, Stagger, StaggerItem, easeOut, easeInOut, viewport } from "./core";
+export { MotionProvider, FadeIn, Stagger, StaggerItem, RevealLines, easeOut, viewport } from "./core";
 export type { StaggerVariant } from "./core";
-export { RevealText } from "./reveal-text";
-export { ScrollRevealText } from "./scroll-reveal-text";
-export { ClipReveal } from "./clip-reveal";
-export { DrawLine } from "./draw-line";
-export { Parallax } from "./parallax";
 export { CountUp } from "./count-up";
-export { Marquee } from "./marquee";
 export { Magnetic } from "./magnetic";
-export { RotatingWords } from "./rotating-words";
-export { ScrollProgress } from "./scroll-progress";
-export { SmoothScroll } from "./smooth-scroll";
 export { PageTransition } from "./page-transition";

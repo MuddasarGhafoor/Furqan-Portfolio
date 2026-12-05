@@ -3,10 +3,11 @@ import { Clock, MapPin } from "lucide-react";
 import { Container } from "@/components/container";
 import { CopyEmailButton } from "@/components/copy-email-button";
 import { LocalTime } from "@/components/local-time";
-import { DrawLine, FadeIn, PageTransition, Stagger, StaggerItem } from "@/components/motion";
-import { Eyebrow, PageHeader } from "@/components/section";
+import { FadeIn, PageTransition, Stagger, StaggerItem } from "@/components/motion";
+import { PageHeader } from "@/components/section";
 import { ContactForm } from "@/components/sections/contact-form";
 import { SocialList } from "@/components/social-links";
+import { StitchRail } from "@/components/stitch-rail";
 import { profile } from "@/content/profile";
 
 export const metadata: Metadata = {
@@ -25,23 +26,19 @@ export default function ContactPage() {
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="Contact"
+        crumb="Contact · Furqan Arshad"
         title="Have a project in mind? Let's talk."
         intro="Tell me what you're building and where you're stuck. I'll reply with honest next steps, even if I'm not the right fit."
-        ribbon={["Say hello", "Start a project", "Ask a question", "Let's talk"]}
+        tag={{ title: "Say hello", lines: [profile.responseTime, profile.location, "Freelance and full-time"] }}
       />
 
-      <section className="relative">
-        <DrawLine className="absolute inset-x-0 top-0" />
-        <Container className="grid gap-16 py-24 sm:py-32 lg:grid-cols-12 lg:gap-20">
-          <Stagger stagger={0.12} className="lg:col-span-5">
+      <section className="pb-16 sm:pb-24">
+        <Container className="grid gap-14 border-t border-dashed border-thread pt-12 lg:grid-cols-12 lg:gap-16">
+          <Stagger stagger={0.06} className="lg:col-span-5">
             <StaggerItem variant="left">
-              <Eyebrow>Email</Eyebrow>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <a
-                  href={`mailto:${profile.email}`}
-                  className="text-2xl font-medium tracking-tight underline decoration-border decoration-1 underline-offset-[6px] transition-colors hover:decoration-foreground"
-                >
+              <p className="text-sm text-muted-foreground">Email</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <a href={`mailto:${profile.email}`} className="stitch-link font-display text-2xl font-medium tracking-tight sm:text-3xl">
                   {profile.email}
                 </a>
                 <CopyEmailButton variant="ghost" size="icon-lg" iconOnly />
@@ -59,33 +56,31 @@ export default function ContactPage() {
             </StaggerItem>
 
             <StaggerItem variant="left">
-              <Eyebrow className="mt-16">Elsewhere</Eyebrow>
-              <SocialList className="mt-4" />
+              <p className="mt-14 text-sm text-muted-foreground">Elsewhere</p>
+              <SocialList className="mt-3 border-dashed border-thread [&>li]:border-dashed [&>li]:border-thread" />
             </StaggerItem>
 
             <StaggerItem variant="left">
-              <Eyebrow className="mt-16">What happens next</Eyebrow>
-              {/* The steps hang off a line that draws itself down. */}
-              <div className="relative mt-6">
-                <DrawLine axis="y" duration={1.6} delay={0.3} className="absolute top-4 bottom-4 left-4" />
-                <Stagger as="ol" stagger={0.2} delay={0.4} className="relative space-y-7">
-                  {nextSteps.map((step, i) => (
-                    <StaggerItem as="li" variant="left" key={step.title} className="flex gap-4">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full border bg-background font-mono text-xs text-muted-foreground">
-                        {i + 1}
-                      </span>
-                      <div>
-                        <p className="font-medium">{step.title}</p>
-                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
-                      </div>
-                    </StaggerItem>
-                  ))}
-                </Stagger>
-              </div>
+              <p className="mt-14 text-sm text-muted-foreground">What happens next</p>
+              {/* The steps hang off a seam that sews itself down as you scroll. */}
+              <ol className="relative mt-6 space-y-7">
+                <StitchRail className="top-4 bottom-4 left-[15px]" />
+                {nextSteps.map((step, i) => (
+                  <li key={step.title} className="relative flex gap-4">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-brand bg-background font-display text-xs font-semibold">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <p className="font-medium">{step.title}</p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </StaggerItem>
           </Stagger>
 
-          <FadeIn delay={0.2} y={60} className="lg:col-span-7">
+          <FadeIn delay={0.08} y={24} className="lg:col-span-7">
             <ContactForm />
           </FadeIn>
         </Container>

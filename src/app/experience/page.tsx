@@ -15,13 +15,13 @@ export default function ExperiencePage() {
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="Experience"
+        crumb="Experience · Furqan Arshad"
         title="Where I've been building"
         intro="Product teams, AI start-ups and client work over the last three years, alongside a degree in software engineering."
-        ribbon={["Product teams", "AI start-ups", "Client work", "Three years shipping"]}
+        tag={{ title: "Experience", lines: ["3 companies", "2024 to now", "Remote and on-site"] }}
       />
-      <WorkHistory index="01" />
-      <Education index="02" />
+      <WorkHistory />
+      <Education />
       <CtaBand title="Looking for someone like this on your team?" />
     </PageTransition>
   );

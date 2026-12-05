@@ -10,7 +10,7 @@ type FilterItem = { key: string; category: string; node: React.ReactNode };
 /**
  * Category filter for the projects grid. The cards are rendered on the server and passed in,
  * so only the filtering runs in the browser. The active pill slides to the chosen category and
- * the grid reshuffles with the cards gliding to their new places.
+ * the grid reshuffles quickly, with the cards gliding to their new places.
  */
 export function ProjectFilter({ categories, items }: { categories: string[]; items: FilterItem[] }) {
   const [category, setCategory] = useState("All");
@@ -28,39 +28,39 @@ export function ProjectFilter({ categories, items }: { categories: string[]; ite
             if (value.length > 0) setCategory(value[0] as string);
           }}
           spacing={1}
-          className="rounded-xl border bg-card p-1"
+          className="rounded-full border bg-card p-1"
         >
           {["All", ...categories].map((c) => (
             <ToggleGroupItem
               key={c}
               value={c}
-              className="relative isolate h-8 rounded-lg px-3 text-muted-foreground transition-colors duration-300 hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-background aria-pressed:hover:bg-transparent aria-pressed:hover:text-background"
+              className="relative isolate h-8 rounded-full px-3.5 text-muted-foreground transition-colors duration-300 hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-background aria-pressed:hover:bg-transparent aria-pressed:hover:text-background"
             >
               {c === category && (
                 <motion.span
                   layoutId="filter-pill"
-                  className="absolute inset-0 -z-10 rounded-lg bg-foreground"
+                  className="absolute inset-0 -z-10 rounded-full bg-foreground"
                   transition={{ type: "spring", stiffness: 420, damping: 34 }}
                   aria-hidden="true"
                 />
               )}
               {c}
-              <span className="ml-1 font-mono text-[11px] opacity-60">{count(c)}</span>
+              <span className="ml-1 text-[11px] tabular-nums opacity-60">{count(c)}</span>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
 
-      <motion.ul layout className="mt-14 grid gap-x-10 gap-y-16 sm:mt-16 sm:gap-y-20 md:grid-cols-2">
+      <motion.ul layout className="mt-12 grid gap-x-10 gap-y-12 md:grid-cols-2">
         <AnimatePresence mode="popLayout" initial={false}>
           {visible.map((item, i) => (
             <motion.li
               key={item.key}
               layout
-              initial={{ opacity: 0, y: 40, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.7, ease: easeOut, delay: i * 0.06 } }}
-              exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.3 } }}
-              transition={{ layout: { duration: 0.7, ease: easeOut } }}
+              initial={{ opacity: 0, y: 24, rotateX: 12, transformPerspective: 900 }}
+              animate={{ opacity: 1, y: 0, rotateX: 0, transition: { duration: 0.4, ease: easeOut, delay: i * 0.035 } }}
+              exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.18 } }}
+              transition={{ layout: { duration: 0.4, ease: easeOut } }}
             >
               {item.node}
             </motion.li>

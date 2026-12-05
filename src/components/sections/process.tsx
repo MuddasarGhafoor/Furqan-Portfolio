@@ -1,47 +1,41 @@
-import { Hammer, PenTool, PhoneCall, Rocket } from "lucide-react";
-import { HorizontalScroll } from "@/components/motion/horizontal-scroll";
+import { RotateCw } from "lucide-react";
+import { FlipCard } from "@/components/flip-card";
+import { Stagger, StaggerItem } from "@/components/motion";
 import { Section } from "@/components/section";
 import { processSteps } from "@/content/services";
 
-const icons = [PhoneCall, PenTool, Hammer, Rocket];
-
-/** Services page: the four steps of a project, as slides that move sideways while scrolling. */
-export function Process({ index }: { index?: string }) {
+/** The four steps of a project, as cards that turn over to show the details. */
+export function Process() {
   return (
-    <Section
-      index={index}
-      label="Process"
-      title="From first call to launch"
-      intro="A simple, predictable rhythm, so you always know what's happening and what comes next. Keep scrolling to step through it."
-      className="overflow-x-clip"
-    >
-      <HorizontalScroll>
-        {processSteps.map((s, i) => {
-          const Icon = icons[i % icons.length];
-          return (
-            <article
-              key={s.step}
-              className="relative flex h-[min(62svh,28rem)] w-[min(82vw,30rem)] shrink-0 flex-col overflow-hidden rounded-3xl border bg-card p-7 sm:p-10"
-            >
-              <span className="relative z-10 grid size-12 place-items-center self-start rounded-xl border bg-muted">
-                <Icon className="size-5" aria-hidden="true" />
-              </span>
-              <p className="mt-auto font-mono text-xs tracking-[0.12em] text-muted-foreground uppercase">
-                Step <span className="text-brand">{s.step}</span> of {String(processSteps.length).padStart(2, "0")}
-              </p>
-              <h3 className="mt-3 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">{s.title}</h3>
-              <p className="mt-4 max-w-sm leading-relaxed text-muted-foreground">{s.text}</p>
-              {/* The step number, set huge and outlined, in the corner of each slide. */}
-              <span
-                className="text-outline pointer-events-none absolute -top-6 -right-3 text-[9rem] leading-none font-semibold tracking-[-0.06em] opacity-60 select-none sm:text-[11rem]"
-                aria-hidden="true"
-              >
-                {s.step}
-              </span>
-            </article>
-          );
-        })}
-      </HorizontalScroll>
+    <Section title="From first call to launch" intro="A simple, predictable rhythm, so you always know what happens next. Turn a card over for the details.">
+      <Stagger as="ol" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {processSteps.map((s) => (
+          <StaggerItem as="li" variant="flip" key={s.step}>
+            <FlipCard
+              label={`Step ${s.step}: ${s.title}`}
+              className="h-full"
+              front={
+                <div className="stitch relative flex h-full min-h-72 flex-col rounded-2xl border bg-card p-7">
+                  <span className="font-display text-6xl leading-none font-semibold tracking-tighter text-brand">{s.step}</span>
+                  <p className="mt-auto font-display text-3xl font-semibold tracking-tight">{s.title}</p>
+                  <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <RotateCw className="size-3.5" aria-hidden="true" />
+                    Turn over
+                  </p>
+                </div>
+              }
+              back={
+                <div className="stitch relative flex h-full min-h-72 flex-col rounded-2xl bg-primary p-7 text-primary-foreground">
+                  <p className="text-sm opacity-70">
+                    Step {s.step} · {s.title}
+                  </p>
+                  <p className="mt-auto text-lg leading-relaxed text-pretty">{s.text}</p>
+                </div>
+              }
+            />
+          </StaggerItem>
+        ))}
+      </Stagger>
     </Section>
   );
 }

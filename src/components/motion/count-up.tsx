@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { animate, useInView, useReducedMotion } from "motion/react";
+import { useIsClothCopy } from "@/components/cloth/cloth-card";
 import { easeOut } from "@/components/motion/core";
 
 /*
@@ -12,10 +13,13 @@ import { easeOut } from "@/components/motion/core";
 
 const pattern = /^(.*?)(\d[\d,]*(?:\.\d+)?)(.*)$/;
 
-export function CountUp({ value, duration = 1.8, className }: { value: string; duration?: number; className?: string }) {
+export function CountUp({ value, duration = 1.1, className }: { value: string; duration?: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
+  // Inside a cloth card's copies the number simply shows its final value.
   const reduce = useReducedMotion();
+  const copy = useIsClothCopy();
+  const still = reduce || copy;
   const match = value.match(pattern);
 
   const format = (n: number) => {
@@ -32,13 +36,13 @@ export function CountUp({ value, duration = 1.8, className }: { value: string; d
 
   // Before the first paint, swap the final value for zero so the count has somewhere to start.
   useLayoutEffect(() => {
-    if (!match || reduce || !ref.current) return;
+    if (!match || still || !ref.current) return;
     ref.current.textContent = format(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (!match || reduce || !inView || !ref.current) return;
+    if (!match || still || !inView || !ref.current) return;
     const target = Number(match[2].replace(/,/g, ""));
     const node = ref.current;
     const controls = animate(0, target, {
@@ -48,7 +52,7 @@ export function CountUp({ value, duration = 1.8, className }: { value: string; d
     });
     return () => controls.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inView, reduce]);
+  }, [inView, still]);
 
   return (
     <span className={className}>

@@ -1,67 +1,41 @@
-import { ArrowRight, Asterisk } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { ClothCard } from "@/components/cloth";
 import { Container } from "@/components/container";
-import { CopyEmailButton } from "@/components/copy-email-button";
 import { Link } from "@/components/link";
-import { DrawLine, FadeIn, Magnetic, Marquee, Parallax, RevealText } from "@/components/motion";
 import { buttonVariants } from "@/components/ui/button";
+import { profile } from "@/content/profile";
+import { cn } from "@/lib/utils";
 
-type CtaBandProps = {
+/** The closing call to action: a big slab of dark cloth that bends under the pointer. */
+export function CtaBand({
+  title = "Tell me what you're building.",
+  text = "I'm taking on a small number of new projects. Send a few lines about yours and I'll reply within a day.",
+}: {
   title?: string;
   text?: string;
-};
-
-/** Closing call to action at the bottom of every page except Contact. */
-export function CtaBand({
-  title = "Have a project in mind?",
-  text = "I'm taking on a small number of new projects. Tell me about yours and I'll reply within a day.",
-}: CtaBandProps) {
+}) {
   return (
-    <section className="relative overflow-hidden">
-      <DrawLine className="absolute inset-x-0 top-0" />
-
-      {/* A huge line of type gliding past, faster while scrolling. */}
-      <div className="pt-20 sm:pt-28" aria-hidden="true">
-        <Marquee speed={-3} itemClassName="gap-10 pr-10 sm:gap-14 sm:pr-14" pauseOnHover={false}>
-          {["Let's build something", "people love to use"].map((phrase, i) => (
-            <span key={phrase} className="flex items-center gap-10 sm:gap-14">
-              <span
-                className={
-                  i === 1
-                    ? "text-outline text-6xl font-semibold tracking-[-0.05em] whitespace-nowrap sm:text-8xl lg:text-9xl"
-                    : "text-6xl font-semibold tracking-[-0.05em] whitespace-nowrap sm:text-8xl lg:text-9xl"
-                }
-              >
-                {phrase}
-              </span>
-              <Asterisk className="size-12 animate-spin-slow text-brand sm:size-20" />
-            </span>
-          ))}
-        </Marquee>
-      </div>
-
-      <Container className="pt-14 pb-24 sm:pt-20 sm:pb-32">
-        {/* The card grows to full size as it rises into view. */}
-        <Parallax range="enter" scale={[0.88, 1]} y={[60, 0]}>
-          <div className="flex flex-col gap-10 rounded-3xl border bg-card p-8 sm:p-14 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-xl">
-              <RevealText as="h2" className="text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-5xl">
-                {title}
-              </RevealText>
-              <FadeIn blur delay={0.3}>
-                <p className="mt-5 text-lg leading-relaxed text-muted-foreground">{text}</p>
-              </FadeIn>
-            </div>
-            <FadeIn delay={0.45} className="flex flex-wrap gap-3">
-              <Magnetic>
-                <Link href="/contact" className={buttonVariants({ size: "xl" })}>
-                  Start a conversation
+    <section className="py-16 sm:py-24">
+      <Container>
+        <ClothCard strips={12} depth={18} tilt={3} sway={0.7}>
+          <div className="stitch relative rounded-[2rem] bg-primary px-7 py-14 text-primary-foreground sm:px-14 sm:py-20">
+            <div className="grid gap-10 md:grid-cols-[1fr_auto] md:items-end">
+              <div>
+                <h2 className="max-w-2xl text-4xl leading-[0.98] font-semibold tracking-[-0.045em] text-balance sm:text-6xl">{title}</h2>
+                <p className="mt-5 max-w-lg leading-relaxed text-pretty opacity-70">{text}</p>
+              </div>
+              <div className="flex flex-col items-start gap-4">
+                <Link href="/contact" className={cn(buttonVariants({ size: "xl", variant: "secondary" }))}>
+                  Start a project
                   <ArrowRight data-icon="inline-end" />
                 </Link>
-              </Magnetic>
-              <CopyEmailButton />
-            </FadeIn>
+                <a href={`mailto:${profile.email}`} className="stitch-link text-sm opacity-80 hover:opacity-100">
+                  {profile.email}
+                </a>
+              </div>
+            </div>
           </div>
-        </Parallax>
+        </ClothCard>
       </Container>
     </section>
   );
