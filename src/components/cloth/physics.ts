@@ -20,12 +20,12 @@ export const LIGHT = (() => {
 export const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 /**
- * How dark (positive) or light (negative) a surface facing along this unit normal should look.
- * `gain` makes gentle slopes catch the light more (a sheen), without making the darkest parts darker.
+ * How far a surface facing along this unit normal has turned away from the light (0 to 1, positive)
+ * or toward it (0 to -1), compared with lying flat. `gain` lets gentle slopes reach full strength sooner.
  */
-export function shadeFor(nx: number, ny: number, nz: number, gain = 1) {
+export function sheenFor(nx: number, ny: number, nz: number, gain = 1) {
   const facing = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] - LIGHT[2]) * gain;
-  return facing < 0 ? Math.min(0.32, -facing * 1.6) : -Math.min(0.14, facing * 0.8);
+  return facing < 0 ? Math.min(1, -facing * 5) : -Math.min(1, facing * 5.5);
 }
 
 /** A damped spring toward `target`. */

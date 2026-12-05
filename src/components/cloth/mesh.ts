@@ -1,4 +1,4 @@
-import { advance, type ClothSim, clamp, DEG, PERSPECTIVE, paintBody, type SimDom, shadeFor, Spring } from "./physics";
+import { advance, type ClothSim, clamp, DEG, PERSPECTIVE, paintBody, type SimDom, sheenFor, Spring } from "./physics";
 import { wake } from "./ticker";
 
 /*
@@ -85,6 +85,20 @@ function warp(x0: number, y0: number, x1: number, y1: number, x2: number, y2: nu
   return `matrix3d(${f(a / w, 6)},${f(d / w, 6)},0,${f(g / w, 9)},${f(b / h, 6)},${f(e / h, 6)},0,${f(k / h, 9)},0,0,1,0,${f(x0, 3)},${f(y0, 3)},0,1)`;
 }
 
+/**
+ * How the cloth catches the light, per theme: the colour and strongest opacity laid over a fold
+ * turned away from the light, and over one turned toward it. Never a dark shadow inside the card:
+ * folds pick up a faint indigo, like dyed cotton, and lit ones a soft satin sheen.
+ */
+type Sheen = { away: readonly [number, number, number, number]; toward: readonly [number, number, number, number] };
+const SHEEN: { light: Sheen; dark: Sheen } = {
+  // The brand indigo (oklch 0.47 0.17 268), very faint. White barely shows on the pale card itself,
+  // but gives pictures and darker panels inside it a soft gloss.
+  light: { away: [51, 79, 184, 0.09], toward: [255, 255, 255, 0.22] },
+  // On the dark card the sheen does the work; the far side of a fold stays as it is.
+  dark: { away: [0, 0, 0, 0], toward: [255, 255, 255, 0.1] },
+};
+
 /** Pixels across each tile's light canvas: light changes slowly, so a few are plenty once stretched. */
 export const LIGHT_RES = 12;
 /**
@@ -126,6 +140,7 @@ export class MeshSim implements ClothSim {
   /** What was last written to each tile's corners, and the light last drawn, to skip work that hasn't changed. */
   readonly drawn: Float32Array;
   readonly litS: Float32Array;
+  litSheen: Sheen | null = null;
   /** The part of the light map each tile's light canvas shows (x, y, width, height, in map pixels). */
   readonly lightSrc: Float32Array;
   /** The light map: one pixel per grid point. */
@@ -226,6 +241,7 @@ export class MeshSim implements ClothSim {
     this.showing = false;
     this.drawn.fill(Number.NaN);
     this.litS.fill(Number.NaN);
+    this.litSheen = null;
     if (parts) {
       if (!this.map) {
         this.map = document.createElement("canvas");
@@ -649,9 +665,8 @@ export class MeshSim implements ClothSim {
       }
     }
 
-    // Light at every point, from the way the surface faces around it. Silk has a sheen, so even
-    // its low ripples catch the light.
-    const gain = material === "silk" ? 2.2 : 1;
+    // How every point faces the light. Silk is glossy, so even its low ripples catch it.
+    const gain = material === "silk" ? 1.5 : 1;
     for (let j = 0; j <= rows; j++) {
       for (let i = 0; i <= cols; i++) {
         const k = j * nx + i;
@@ -669,7 +684,7 @@ export class MeshSim implements ClothSim {
         const nY = az * bx - ax * bz;
         const nZ = ax * by - ay * bx;
         const len = Math.hypot(nX, nY, nZ) || 1;
-        this.S[k] = shadeFor(nX / len, nY / len, nZ / len, gain);
+        this.S[k] = sheenFor(nX / len, nY / len, nZ / len, gain);
       }
     }
     return most;
@@ -733,26 +748,27 @@ export class MeshSim implements ClothSim {
     this.light();
   }
 
-  /** Redraw the light map, and each tile's patch of it, if the light has changed. */
+  /** Redraw the light map, and each tile's patch of it, if the light (or the theme) has changed. */
   light() {
     const { S, litS, map, mapCtx, mapData, cols, rows, lightCtx } = this;
     if (!map || !mapCtx || !mapData) return;
-    let change = 0;
-    for (let k = 0; k < S.length; k++) {
+    const sheen = document.documentElement.classList.contains("dark") ? SHEEN.dark : SHEEN.light;
+    let change = sheen === this.litSheen ? 0 : 1;
+    for (let k = 0; k < S.length && change < 0.002; k++) {
       const d = Math.abs(S[k] - litS[k]);
       change = Math.max(change, Number.isNaN(d) ? 1 : d);
     }
     if (change < 0.002) return;
     litS.set(S);
+    this.litSheen = sheen;
     const px = mapData.data;
     for (let k = 0; k < S.length; k++) {
       const s = S[k];
-      // Shadow is black, light is white; the strength goes in the alpha.
-      const v = s >= 0 ? 0 : 255;
-      px[k * 4] = v;
-      px[k * 4 + 1] = v;
-      px[k * 4 + 2] = v;
-      px[k * 4 + 3] = Math.round(Math.min(1, Math.abs(s)) * 255);
+      const [r, g, b, most] = s >= 0 ? sheen.away : sheen.toward;
+      px[k * 4] = r;
+      px[k * 4 + 1] = g;
+      px[k * 4 + 2] = b;
+      px[k * 4 + 3] = Math.round(Math.min(1, Math.abs(s)) * most * 255);
     }
     mapCtx.putImageData(mapData, 0, 0);
     const src = this.lightSrc;
