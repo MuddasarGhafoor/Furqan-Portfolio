@@ -17,7 +17,7 @@ export function CtaBand({
   return (
     <section className="py-16 sm:py-24">
       <Container>
-        <ClothCard strips={12} depth={18} tilt={3} sway={0.7}>
+        <ClothCard material="flag">
           <div className="stitch relative rounded-[2rem] bg-primary px-7 py-14 text-primary-foreground sm:px-14 sm:py-20">
             <div className="grid gap-10 md:grid-cols-[1fr_auto] md:items-end">
               <div>

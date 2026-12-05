@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 /** A project as a cloth card: it bends under the pointer and lands softly when it scrolls in. */
 export function ProjectCard({ project, className, delay = 0 }: { project: Project; className?: string; delay?: number }) {
   return (
-    <ClothCard className={cn("h-full", className)} strips={10} depth={24} tilt={6} delay={delay}>
+    <ClothCard className={cn("h-full", className)} material="pillow" delay={delay}>
       <article className="stitch relative flex h-full flex-col rounded-[1.6rem] border bg-card p-3 transition-colors duration-200 group-hover:border-foreground/25">
         <div className="relative aspect-[16/11] overflow-hidden rounded-[1.1rem] border">
           <ProjectPreview project={project} />

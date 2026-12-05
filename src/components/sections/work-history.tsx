@@ -19,7 +19,7 @@ export function WorkHistory() {
               <p className="font-display font-semibold tabular-nums">{role.period}</p>
               <p className="mt-1 text-sm text-muted-foreground">{role.location}</p>
             </FadeIn>
-            <ClothCard strips={10} depth={18}>
+            <ClothCard material="paper">
               <article className="stitch relative rounded-2xl border bg-card p-7 transition-colors duration-200 group-hover:border-foreground/25 sm:p-9">
                 <h3 className="text-2xl font-semibold tracking-tight">
                   {role.role} <span className="text-muted-foreground">at</span> <span className="text-brand">{role.company}</span>

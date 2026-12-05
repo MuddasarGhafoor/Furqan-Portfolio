@@ -5,7 +5,7 @@ import { about } from "@/content/profile";
 export function FactsCard({ className, limit }: { className?: string; limit?: number }) {
   const facts = limit ? about.facts.slice(0, limit) : about.facts;
   return (
-    <ClothCard className={className} strips={10} depth={16} tilt={5}>
+    <ClothCard className={className} material="pillow" strength={0.8}>
       <dl className="stitch relative grid gap-x-10 gap-y-6 rounded-2xl border bg-card p-7 sm:grid-cols-2 sm:p-9">
         {facts.map((fact) => (
           <div key={fact.label} className="border-b border-dashed border-thread pb-4">

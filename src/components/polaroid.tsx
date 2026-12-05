@@ -11,7 +11,7 @@ export function Polaroid({ className, priority = false }: { className?: string; 
         <path d="M15 24 28 5l13 19" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         <rect x="8" y="20" width="40" height="22" rx="3" fill="currentColor" />
       </svg>
-      <ClothCard axis="y" pinned strips={10} tilt={10} depth={18} sway={1.2} lift={8}>
+      <ClothCard material="hanging" sway={1.2}>
         <figure className="rounded-md border bg-card p-3 pb-4">
           <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-muted">
             <Image

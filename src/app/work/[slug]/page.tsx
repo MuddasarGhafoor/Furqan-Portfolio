@@ -111,7 +111,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
 
           {/* The product on a large sheet of cloth: push it around. */}
           <FadeIn immediate delay={0.22} y={28} className="mt-10">
-            <ClothCard strips={14} depth={20} tilt={4} enter={false}>
+            <ClothCard material="pillow" maxTiles={28} enter={false}>
               <div className="stitch relative rounded-[1.75rem] border bg-card p-3">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-[1.2rem] border sm:aspect-[16/9]">
                   <ProjectPreview project={project} />
@@ -123,7 +123,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
           <ul className="mt-6 grid gap-5 sm:grid-cols-3">
             {project.metrics.map((m, i) => (
               <li key={m.label}>
-                <ClothCard className="h-full" strips={8} delay={i * 0.06}>
+                <ClothCard className="h-full" material="pillow" delay={i * 0.06}>
                   <div className="stitch relative flex h-full flex-col rounded-2xl border bg-card p-7">
                     <p className="font-display text-5xl font-semibold tracking-tight">
                       <CountUp value={m.value} />
@@ -146,7 +146,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
               <ol className="grid gap-5 sm:grid-cols-2">
                 {project.approach.map((step, i) => (
                   <li key={step.title}>
-                    <ClothCard className="h-full" strips={8} delay={(i % 2) * 0.06}>
+                    <ClothCard className="h-full" material="paper" delay={(i % 2) * 0.06}>
                       <div className="stitch relative h-full rounded-2xl border bg-card p-6">
                         <p className="font-display text-sm font-semibold text-brand">{String(i + 1).padStart(2, "0")}</p>
                         <h3 className="mt-2 text-lg font-semibold text-foreground">{step.title}</h3>
@@ -181,7 +181,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
 
         {/* Next project, as a wide cloth card. */}
         <Container className="pt-8 pb-8">
-          <ClothCard strips={12} depth={20} tilt={4}>
+          <ClothCard material="pillow">
             <div className="stitch relative grid items-center gap-6 rounded-[1.75rem] border bg-card p-6 transition-colors duration-200 group-hover:border-foreground/25 sm:p-8 md:grid-cols-[1fr_340px]">
               <div>
                 <p className="text-sm text-muted-foreground">Next project</p>

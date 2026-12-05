@@ -2,471 +2,175 @@
 
 import { createContext, startTransition, useContext, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { onScrollVelocity, prefersReducedMotion, sleep, wake, type Tickable } from "./ticker";
+import { cutLanded, requestCut } from "./cut-queue";
+import { FoldSim } from "./fold";
+import { gridFor, LIGHT_RES, MESH, MeshSim, type MeshMaterial } from "./mesh";
+import type { ClothSim } from "./physics";
+import { onScrollVelocity, prefersReducedMotion, sleep } from "./ticker";
 
 /*
- * A card that behaves like a piece of cloth.
+ * A card made of something soft.
  *
- * At rest it is the plain card: one crisp layer that people read, click and tab through. When the
- * pointer touches it, it scrolls into view, or the page moves fast, it swaps to a stack of thin
- * strips (copies of the card, each showing its own slice) and bends them in 3D with a small spring
- * simulation: the cloth dents under the pointer, ripples when the pointer moves, tilts toward it,
- * and wobbles back flat when let go. The shading follows the angle of the cloth, so folds catch the light.
- * Once it has settled, it swaps back to the plain card.
+ * At rest it is the plain card: one crisp layer that people read, click and tab through. Once it
+ * gets near the screen it quietly makes copies of itself, a few in each idle moment. When the
+ * pointer touches it, it scrolls in, or the page moves fast, the copies take over and move in 3D;
+ * once it has settled, it swaps back to the plain card. How it moves depends on its material:
  *
- * Only transforms and opacity change while it moves, so the browser composites everything on the
- * GPU, and a card that isn't moving costs nothing. Respects "reduce motion" (the card stays still).
+ *   pillow   swells toward you under the pointer like a lens, sinks when pressed (mesh.ts)
+ *   paper    the nearest corner folds over like a dog-ear, showing its underside (fold.ts)
+ *   hanging  hangs from a pin; turns, swings and twists when brushed (mesh.ts)
+ *   flag     waves in a breeze while the pointer is over it (mesh.ts)
  *
- * Children render once for real and once per strip, so keep them presentational: no ids, no state
+ * Only transforms and opacity change while it moves (plus the light on each tile), so the browser
+ * composites it on the GPU, and a card that isn't moving costs nothing. Respects "reduce motion".
+ *
+ * Children render once for real and once per copy, so keep them presentational: no ids, no state
  * that would drift between copies. Use useIsClothCopy() to render a still version inside the copies.
  */
 
+export type Material = MeshMaterial | "paper";
+
 const ClothCopyContext = createContext(false);
 
-/** True inside the bent copies of a cloth card: render a still, finished version there. */
+/** True inside the copies of a cloth card: render a still, finished version there. */
 export function useIsClothCopy() {
   return useContext(ClothCopyContext);
 }
 
-type Axis = "x" | "y";
-
-const STEP = 1 / 120;
-
-/** Run `fn` when the browser is idle (or after `timeout` ms at the latest). Returns a cancel function. */
-function whenIdle(fn: () => void, timeout: number) {
-  // Safari has no requestIdleCallback; a short timeout does the same job there.
-  if (typeof (window as { requestIdleCallback?: unknown }).requestIdleCallback === "function") {
-    const id = window.requestIdleCallback(fn, { timeout });
-    return () => window.cancelIdleCallback(id);
-  }
-  const id = window.setTimeout(fn, 40);
-  return () => window.clearTimeout(id);
-}
-
-/*
- * Cutting strips is the only heavy step (it adds the copies to the page), so it is queued for the
- * whole page: one strip per idle moment, for whichever waiting card is closest to the screen, and
- * the next waits until that has landed. That keeps every frame short even when a dozen cards
- * arrive at once.
- */
-type CutJob = { run: () => void; distance: () => number };
-const cutQueue = new Set<CutJob>();
-let cutting = false;
-
-function pumpCuts() {
-  if (cutting || cutQueue.size === 0) return;
-  cutting = true;
-  whenIdle(() => {
-    let next: CutJob | null = null;
-    let nearest = Infinity;
-    for (const job of cutQueue) {
-      const d = job.distance();
-      if (d < nearest) {
-        nearest = d;
-        next = job;
-      }
-    }
-    if (!next) {
-      cutting = false;
-      return;
-    }
-    cutQueue.delete(next);
-    next.run();
-  }, 200);
-}
-
-/** Queue a cut; returns a cancel function (a cancelled job never takes a turn). */
-function requestCut(run: () => void, distance: () => number) {
-  const job = { run, distance };
-  cutQueue.add(job);
-  pumpCuts();
-  return () => {
-    cutQueue.delete(job);
-  };
-}
-
-function cutLanded() {
-  cutting = false;
-  pumpCuts();
-}
-
-type Elements = {
-  root: HTMLDivElement;
-  body: HTMLDivElement;
-  real: HTMLDivElement;
-  shadow: HTMLDivElement;
-};
-
-type Settings = {
-  axis: Axis;
-  count: number;
-  pinned: boolean;
-  tilt: number;
-  depth: number;
-  sway: number;
-  lift: number;
-};
-
-class ClothSim implements Tickable {
-  z: Float32Array;
-  v: Float32Array;
-  w = 0;
-  h = 0;
-  strips: HTMLElement[] = [];
-  shades: HTMLElement[] = [];
-  wrap: HTMLElement | null = null;
-  showingStrips = false;
-
-  rx = 0;
-  vrx = 0;
-  ry = 0;
-  vry = 0;
-  rz = 0;
-  vrz = 0;
-  lift = 0;
-  vlift = 0;
-  ty = 0;
-  vty = 0;
-  opacity = 1;
-  targetRx = 0;
-  targetRy = 0;
-  targetLift = 0;
-
-  hovering = false;
-  focused = false;
-  visible = false;
-  /** Where the pointer is along the bending axis, 0 to 1. */
-  pointer = 0.5;
-  press = 0;
-  acc = 0;
-
-  constructor(
-    public els: Elements,
-    public s: Settings,
-  ) {
-    this.z = new Float32Array(s.count + 1);
-    this.v = new Float32Array(s.count + 1);
-  }
-
-  attach(wrap: HTMLElement | null, strips: HTMLElement[], shades: HTMLElement[]) {
-    // Start from the plain card, whatever was showing before.
-    if (this.wrap && this.wrap !== wrap) this.wrap.style.opacity = "0";
-    if (wrap) wrap.style.opacity = "0";
-    this.els.real.style.opacity = "";
-    this.wrap = wrap;
-    this.strips = strips;
-    this.shades = shades;
-    this.showingStrips = false;
-    wake(this);
-  }
-
-  get ready() {
-    return this.wrap !== null && this.strips.length === this.s.count && this.w > 0;
-  }
-
-  /** Gaussian bump centred on the pointer, used for pressing and rippling. */
-  bump(u: number, width = 0.2) {
-    const d = (u - this.pointer) / width;
-    return Math.exp(-0.5 * d * d);
-  }
-
-  substep(h: number) {
-    const { z, v, s } = this;
-    const n = s.count;
-    const tension = 2400;
-    const stiffness = 150;
-    const damping = 13;
-
-    this.press += ((this.hovering ? 1 : 0) - this.press) * Math.min(1, h * 10);
-    const push = s.depth * 700 * this.press;
-
-    for (let j = 0; j <= n; j++) {
-      if (s.pinned && j === 0) {
-        z[0] = 0;
-        v[0] = 0;
-        continue;
-      }
-      const left = j > 0 ? z[j - 1] : z[j];
-      const right = j < n ? z[j + 1] : z[j];
-      let a = tension * (left + right - 2 * z[j]) - stiffness * z[j] - damping * v[j];
-      if (push > 0) a -= push * this.bump(j / n);
-      v[j] += a * h;
-    }
-    const limit = s.depth * 3;
-    for (let j = 0; j <= n; j++) {
-      z[j] = Math.max(-limit, Math.min(limit, z[j] + v[j] * h));
-    }
-
-    // The card as a whole: tilt toward the pointer, lift, settle after entering, swing on its pin.
-    const k = 230;
-    const c = 26;
-    this.vrx += (k * (this.targetRx - this.rx) - c * this.vrx) * h;
-    this.rx += this.vrx * h;
-    this.vry += (k * (this.targetRy - this.ry) - c * this.vry) * h;
-    this.ry += this.vry * h;
-    this.vlift += (k * (this.targetLift - this.lift) - c * this.vlift) * h;
-    this.lift += this.vlift * h;
-    this.vty += (260 * -this.ty - 28 * this.vty) * h;
-    this.ty += this.vty * h;
-    // A looser spring, so hanging pieces swing a few times like a pendulum.
-    this.vrz += (90 * -this.rz - 6 * this.vrz) * h;
-    this.rz += this.vrz * h;
-    if (this.opacity < 1) this.opacity = Math.min(1, this.opacity + h / 0.32);
-  }
-
-  step(dt: number) {
-    this.acc += dt;
-    let steps = 0;
-    while (this.acc >= STEP && steps < 8) {
-      this.substep(STEP);
-      this.acc -= STEP;
-      steps++;
-    }
-    if (steps === 8) this.acc = 0;
-    const moving = this.moving();
-    this.render();
-    return moving;
-  }
-
-  moving() {
-    let maxV = 0;
-    for (let j = 0; j < this.v.length; j++) maxV = Math.max(maxV, Math.abs(this.v[j]));
-    const settled = (x: number, vx: number, target = 0) => Math.abs(x - target) < 0.02 && Math.abs(vx) < 0.05;
-    return !(
-      maxV < 0.4 &&
-      Math.abs(this.press - (this.hovering ? 1 : 0)) < 0.01 &&
-      settled(this.rx, this.vrx, this.targetRx) &&
-      settled(this.ry, this.vry, this.targetRy) &&
-      settled(this.lift, this.vlift, this.targetLift) &&
-      settled(this.ty, this.vty) &&
-      settled(this.rz, this.vrz) &&
-      this.opacity >= 1
-    );
-  }
-
-  render() {
-    const { z, s, els } = this;
-    const n = s.count;
-    let maxZ = 0;
-    for (let j = 0; j <= n; j++) maxZ = Math.max(maxZ, Math.abs(z[j]));
-
-    const bent = maxZ > 0.25 && this.ready && !this.focused;
-    if (bent !== this.showingStrips && this.wrap) {
-      // Both layers stay painted; switching between them only changes opacity on the GPU.
-      this.wrap.style.opacity = bent ? "1" : "0";
-      els.real.style.opacity = bent ? "0" : "";
-      this.showingStrips = bent;
-    }
-
-    if (bent) {
-      const seg = (s.axis === "x" ? this.w : this.h) / n;
-      // Shade at each node, from the slope around it. Light comes from the top left, so surfaces
-      // turning right (or down, for hanging cloth) fall into shadow, and dents are a touch darker.
-      const shadeAt = (j: number) => {
-        const a = z[Math.max(0, j - 1)];
-        const b = z[Math.min(n, j + 1)];
-        const slope = (b - a) / (seg * (j === 0 || j === n ? 1 : 2));
-        const facing = s.axis === "x" ? -slope : slope;
-        const dent = Math.max(0, -z[j]) / (s.depth * 10);
-        return Math.min(0.2, Math.max(0, facing * 0.9) + Math.min(0.06, dent));
-      };
-      let left = shadeAt(0);
-      for (let j = 0; j < n; j++) {
-        const right = shadeAt(j + 1);
-        const dz = z[j + 1] - z[j];
-        const len = Math.hypot(seg, dz);
-        const angle = Math.atan2(dz, seg);
-        const at = j * seg;
-        this.strips[j].style.transform =
-          s.axis === "x"
-            ? `translate3d(${at}px,0,${z[j]}px) rotateY(${-angle}rad) scaleX(${len / seg})`
-            : `translate3d(0,${at}px,${z[j]}px) rotateX(${angle}rad) scaleY(${len / seg})`;
-        // Two fading overlays per strip blend the shade smoothly from one edge to the other,
-        // so the folds look continuous instead of banded.
-        this.shades[j * 2].style.opacity = left.toFixed(3);
-        this.shades[j * 2 + 1].style.opacity = right.toFixed(3);
-        left = right;
-      }
-    }
-
-    els.body.style.transform =
-      `translate3d(0,${this.ty.toFixed(2)}px,${this.lift.toFixed(2)}px) ` +
-      `rotateX(${this.rx.toFixed(3)}deg) rotateY(${this.ry.toFixed(3)}deg) rotateZ(${this.rz.toFixed(3)}deg)`;
-    els.root.style.opacity = this.opacity < 1 ? this.opacity.toFixed(3) : "";
-    const raised = Math.max(0, Math.min(1, this.lift / Math.max(1, s.lift)));
-    els.shadow.style.opacity = (raised * 0.9).toFixed(3);
-    els.shadow.style.transform = `translateY(${(raised * 10).toFixed(2)}px) scale(${(0.92 + raised * 0.08).toFixed(3)})`;
-  }
-
-  /** The "landing" when the card first scrolls into view: it rises, tips flat and its cloth settles. */
-  enter() {
-    this.ty = 44;
-    this.vty = 0;
-    this.rx = this.s.pinned ? 0 : 14;
-    this.opacity = 0;
-    if (this.ready) {
-      const n = this.s.count;
-      const amp = this.s.depth * 1.6;
-      for (let j = 0; j <= n; j++) {
-        const u = j / n;
-        this.z[j] = amp * Math.sin(Math.PI * 2 * u + 0.6) * (this.s.pinned ? u : 1);
-      }
-    }
-    if (this.s.pinned) this.rz = Math.random() > 0.5 ? 6 : -6;
-    wake(this);
-  }
-
-  pointerAt(clientX: number, clientY: number, moved: boolean) {
-    const rect = this.els.root.getBoundingClientRect();
-    const px = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-    const py = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
-    const next = this.s.axis === "x" ? px : py;
-    if (moved && this.ready) {
-      // Moving across the cloth sends a ripple out from under the pointer.
-      const travel = Math.abs(next - this.pointer);
-      const kick = Math.min(this.s.depth * 6, travel * this.s.depth * 90);
-      for (let j = 0; j <= this.s.count; j++) this.v[j] -= kick * this.bump(j / this.s.count, 0.16);
-      if (this.s.pinned) this.vrz += (next - this.pointer) * 40;
-    }
-    this.pointer = next;
-    const { tilt, pinned } = this.s;
-    this.targetRx = pinned ? 0 : (0.5 - py) * tilt;
-    this.targetRy = (px - 0.5) * tilt * (pinned ? 0.7 : 1);
-    wake(this);
-  }
-
-  release() {
-    this.hovering = false;
-    this.targetRx = 0;
-    this.targetRy = 0;
-    this.targetLift = 0;
-    wake(this);
-  }
-
-  tap(clientX: number, clientY: number) {
-    this.pointerAt(clientX, clientY, false);
-    if (this.ready) {
-      for (let j = 0; j <= this.s.count; j++) this.v[j] -= this.s.depth * 24 * this.bump(j / this.s.count);
-    }
-    if (this.s.pinned) this.vrz += (this.pointer - 0.5) * 60;
-    wake(this);
-  }
-
-  flutter(velocity: number) {
-    if (!this.visible) return;
-    const push = Math.max(-2500, Math.min(2500, velocity)) * 0.02 * this.s.sway;
-    if (Math.abs(push) < 1) return;
-    if (this.ready) {
-      const n = this.s.count;
-      for (let j = 0; j <= n; j++) {
-        const u = j / n;
-        this.v[j] += push * (this.s.pinned ? u : Math.sin(Math.PI * u));
-      }
-    }
-    if (this.s.pinned) this.vrz += push * 0.08;
-    wake(this);
-  }
+/** Rounds the light on the four corner tiles to match the card's own corners. */
+function cornerRadius(i: number, j: number, cols: number, rows: number, r: number) {
+  if (!r) return undefined;
+  const left = i === 0;
+  const right = i === cols - 1;
+  const top = j === 0;
+  const bottom = j === rows - 1;
+  if (top && left) return `${r}px 0 0 0`;
+  if (top && right) return `0 ${r}px 0 0`;
+  if (bottom && right) return `0 0 ${r}px 0`;
+  if (bottom && left) return `0 0 0 ${r}px`;
+  return undefined;
 }
 
 type ClothCardProps = {
   children: React.ReactNode;
   /** Classes for the outer box (e.g. `h-full` inside a grid). */
   className?: string;
-  /** "x": the cloth bends across its width. "y": it billows from top to bottom (best with `pinned`). */
-  axis?: Axis;
-  /** How many strips the card is cut into; more is smoother and costs a little more. */
-  strips?: number;
-  /** Hold the top edge still, like fabric hanging from a clip. It swings instead of tilting forward. */
-  pinned?: boolean;
-  /** Largest tilt toward the pointer, in degrees. */
-  tilt?: number;
-  /** How far the pointer presses in, in px. */
-  depth?: number;
-  /** How far the card lifts toward the viewer on hover, in px. */
-  lift?: number;
-  /** How much it flutters when the page scrolls fast (0 turns it off). */
+  /** What the card is made of; each one moves its own way. */
+  material?: Material;
+  /** Scales how far it moves (1 is the material's own feel). */
+  strength?: number;
+  /** How much it reacts when the page scrolls fast (0 turns it off). */
   sway?: number;
-  /** Play the landing when it first scrolls into view. */
+  /** Play the material's entrance when it first scrolls into view. */
   enter?: boolean;
-  /** Seconds to wait before landing, to stagger a row of cards. */
+  /** Seconds to wait before the entrance, to stagger a row of cards. */
   delay?: number;
+  /** Most tiles to cut a soft card into: more bends smoother and costs a little more. */
+  maxTiles?: number;
 };
+
+let entries = 0;
 
 export function ClothCard({
   children,
   className,
-  axis = "x",
-  strips = 10,
-  pinned = false,
-  tilt = 7,
-  depth = 20,
-  lift = 12,
+  material = "pillow",
+  strength = 1,
   sway = 1,
   enter = true,
   delay = 0,
+  maxTiles,
 }: ClothCardProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const realRef = useRef<HTMLDivElement>(null);
   const shadowRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const stripRefs = useRef<HTMLDivElement[]>([]);
-  const shadeRefs = useRef<HTMLDivElement[]>([]);
+  const tileRefs = useRef<HTMLDivElement[]>([]);
+  const shadeRefs = useRef<HTMLCanvasElement[]>([]);
+  // Paper's parts: the card clipped to the near side of the fold, and the folding corner.
+  const baseRef = useRef<HTMLDivElement>(null);
+  const baseCopyRef = useRef<HTMLDivElement>(null);
+  const flapRef = useRef<HTMLDivElement>(null);
+  const flapCopyRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLDivElement>(null);
+  const flapShadeRef = useRef<HTMLDivElement>(null);
+  /** Roughly how heavy one copy of the card is (its element count): light cards make many copies at once. */
+  const weightRef = useRef(40);
   const simRef = useRef<ClothSim | null>(null);
-  const [armed, setArmed] = useState(false);
-  const [far, setFar] = useState(false);
-  /** How many strips have been cut so far: they are added a couple at a time, in idle moments. */
-  const [cut, setCut] = useState(0);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const enteredRef = useRef(false);
 
-  // The simulation, its observers and the scroll flutter.
+  /** Close enough to the screen to start making copies. */
+  const [armed, setArmed] = useState(false);
+  /** Far enough away to put the copies away again. */
+  const [far, setFar] = useState(false);
+  /** How many copies have been made so far. */
+  const [cut, setCut] = useState(0);
+  const [size, setSize] = useState<{ w: number; h: number; r: number } | null>(null);
+  // Phones and tablets get fewer, larger tiles.
+  const [coarse] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
+
+  const paper = material === "paper";
+  const config = paper ? null : MESH[material];
+  const budget = config ? Math.max(4, Math.round((maxTiles ?? config.maxTiles) * (coarse ? 0.6 : 1))) : 0;
+  // Paper always needs exactly two copies: the card, and its folding corner.
+  const [cols, rows] = !size ? [0, 0] : config ? gridFor(size.w, size.h, config.tile, budget) : [2, 1];
+  const count = cols * rows;
+
+  // Measure the card (and its corner rounding, to match the light to it).
+  useEffect(() => {
+    const real = realRef.current;
+    if (!real || prefersReducedMotion()) return;
+    const measure = () => {
+      const w = real.offsetWidth;
+      const h = real.offsetHeight;
+      weightRef.current = real.getElementsByTagName("*").length + 1;
+      const first = real.firstElementChild;
+      const r = first ? Number.parseFloat(getComputedStyle(first).borderTopLeftRadius) || 0 : 0;
+      setSize((prev) => (prev && prev.w === w && prev.h === h && prev.r === r ? prev : { w, h, r }));
+    };
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(real);
+    return () => resize.disconnect();
+  }, []);
+
   useEffect(() => {
     const root = rootRef.current;
     const body = bodyRef.current;
     const real = realRef.current;
     const shadow = shadowRef.current;
-    if (!root || !body || !real || !shadow || prefersReducedMotion()) return;
+    if (!root || !body || !real || !shadow || !cols || prefersReducedMotion()) return;
 
-    const sim = new ClothSim({ root, body, real, shadow }, { axis, count: strips, pinned, tilt, depth, sway, lift });
+    const dom = { root, body, real, shadow };
+    const sim = material === "paper" ? new FoldSim(dom, strength, sway) : new MeshSim(dom, material, cols, rows, strength, sway);
+    sim.entered = enteredRef.current;
     simRef.current = sim;
+    sim.setSize(real.offsetWidth, real.offsetHeight);
 
-    const measure = () => {
-      sim.w = real.offsetWidth;
-      sim.h = real.offsetHeight;
-      setSize((prev) => (prev && prev.w === sim.w && prev.h === sim.h ? prev : { w: sim.w, h: sim.h }));
-    };
-    measure();
-    const resize = new ResizeObserver(measure);
-    resize.observe(real);
-
-    // Strips cut earlier (before a prop change) are handed straight to the new simulation.
-    if (wrapRef.current) sim.attach(wrapRef.current, stripRefs.current.slice(0, strips), shadeRefs.current.slice(0, strips * 2));
-
-    // Start cutting the strips a little before the card arrives.
-    const near = new IntersectionObserver((entries) => entries[0]?.isIntersecting && setArmed(true), { rootMargin: "400px 0px" });
-    // Far off screen, the strips are put away again (in idle time) so the page never holds them all.
-    const far = new IntersectionObserver(
-      (entries) => {
-        if (entries[0] && !entries[0].isIntersecting && !sim.hovering) setFar(true);
-        else setFar(false);
-      },
-      { rootMargin: "1400px 0px" },
-    );
-    far.observe(root);
+    // Start making copies a little before the card arrives, and put them away when it is far off.
+    const near = new IntersectionObserver((e) => e[0]?.isIntersecting && setArmed(true), { rootMargin: "500px 0px" });
+    const away = new IntersectionObserver((e) => setFar(Boolean(e[0] && !e[0].isIntersecting && !sim.hovering)), {
+      rootMargin: "1400px 0px",
+    });
     near.observe(root);
+    away.observe(root);
 
-    // Cards that start below the fold wait hidden, then land when they scroll in.
-    let pending = enter && root.getBoundingClientRect().top > window.innerHeight * 0.95;
+    // Cards that start below the fold wait hidden, then make their entrance when they scroll in.
+    let pending = enter && !enteredRef.current && root.getBoundingClientRect().top > window.innerHeight * 0.95;
+    if (!pending) enteredRef.current = true;
     if (pending) root.style.opacity = "0";
     let timer = 0;
     const seen = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
+      (e) => {
+        const entry = e[0];
         if (!entry) return;
         sim.visible = entry.isIntersecting;
         if (entry.isIntersecting && pending) {
           pending = false;
-          timer = window.setTimeout(() => sim.enter(), delay * 1000);
+          enteredRef.current = true;
+          const index = entries++;
+          timer = window.setTimeout(() => sim.enter(index), delay * 1000);
         }
       },
       { threshold: 0.12 },
@@ -477,9 +181,8 @@ export function ClothCard({
 
     return () => {
       sleep(sim);
-      resize.disconnect();
       near.disconnect();
-      far.disconnect();
+      away.disconnect();
       seen.disconnect();
       unsubscribe();
       window.clearTimeout(timer);
@@ -488,40 +191,46 @@ export function ClothCard({
       real.style.opacity = "";
       simRef.current = null;
     };
-  }, [axis, strips, pinned, tilt, depth, sway, lift, enter, delay]);
+  }, [material, cols, rows, strength, sway, enter, delay]);
 
-  // Cut one more strip whenever it's this card's turn in the queue.
+  // A new size: the copies re-lay themselves out (React), and the simulation follows.
+  useEffect(() => {
+    if (size) simRef.current?.setSize(size.w, size.h);
+  }, [size]);
+
+  // Make more copies whenever it's this card's turn in the queue (or put them all away).
   const waiting = useRef(false);
   useEffect(() => {
-    // The previous cut has landed on the page: let the next card (or this one) go.
+    // The previous batch has landed on the page: let the next card (or this one) go.
     if (waiting.current) {
       waiting.current = false;
       cutLanded();
     }
     const putAway = far && cut > 0;
-    if (!putAway && (!armed || far || cut >= strips)) return;
+    if (!putAway && (!armed || far || !count || cut >= count)) return;
     return requestCut(
       () => {
         waiting.current = true;
+        const batch = Math.max(1, Math.min(12, Math.floor(160 / weightRef.current)));
         startTransition(() => {
           if (putAway) {
             setCut(0);
             setArmed(false);
-          } else setCut((c) => Math.min(strips, c + 1));
+          } else setCut((c) => Math.min(count, c + batch));
         });
       },
       () => {
         const root = rootRef.current;
         if (!root) return Infinity;
         const rect = root.getBoundingClientRect();
-        // Putting strips away is never urgent; cutting for the card on screen is.
+        // Putting copies away is never urgent; making them for the card on screen is.
         return Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2) + (putAway ? 1e6 : 0);
       },
     );
-  }, [armed, far, cut, strips]);
+  }, [armed, far, cut, count]);
   useEffect(
     () => () => {
-      // Unmounted mid-cut: don't hold up the queue.
+      // Unmounted mid-batch: don't hold up the queue.
       if (waiting.current) {
         waiting.current = false;
         cutLanded();
@@ -530,49 +239,128 @@ export function ClothCard({
     [],
   );
 
-  // Hand the strips to the simulation once they are all cut.
+  // Hand the copies to the simulation once they are all made.
   useEffect(() => {
-    const done = armed && cut >= strips;
-    simRef.current?.attach(done ? wrapRef.current : null, stripRefs.current.slice(0, strips), shadeRefs.current.slice(0, strips * 2));
-  }, [armed, cut, size, strips]);
+    const sim = simRef.current;
+    const wrap = wrapRef.current;
+    if (!sim) return;
+    const done = armed && count > 0 && cut >= count && wrap;
+    if (sim instanceof FoldSim) {
+      const [base, baseCopy, flap, flapCopy, back, shade] = [baseRef, baseCopyRef, flapRef, flapCopyRef, backRef, flapShadeRef].map((r) => r.current);
+      sim.attach(done && wrap && base && baseCopy && flap && flapCopy && back && shade ? { wrap, base, baseCopy, flap, flapCopy, back, shade } : null);
+    } else if (sim instanceof MeshSim) {
+      sim.attach(done && wrap ? { wrap, tiles: tileRefs.current.slice(0, count), shades: shadeRefs.current.slice(0, count) } : null);
+    }
+  }, [armed, cut, count, size, cols, rows, material, strength, sway, enter, delay]);
 
-  const seg = size ? (axis === "x" ? size.w : size.h) / strips : 0;
+  const local = (e: React.PointerEvent) => {
+    const rect = realRef.current?.getBoundingClientRect();
+    return rect ? ([e.clientX - rect.left, e.clientY - rect.top] as const) : ([0, 0] as const);
+  };
+
+  let copies: React.ReactNode = null;
+  if (armed && cut > 0 && size && count > 0) {
+    if (paper) {
+      // A clip far bigger than the card, so it can turn to any angle and still cover it.
+      const big = 2 * (size.w + size.h);
+      copies = (
+        <>
+          <div ref={baseRef} className="absolute top-0 left-0 origin-top-left overflow-hidden will-change-transform" style={{ width: big, height: big }}>
+            <div
+              ref={baseCopyRef}
+              data-cloth-copy=""
+              className="absolute top-0 left-0 origin-top-left will-change-transform"
+              style={{ width: size.w, height: size.h }}
+            >
+              {children}
+            </div>
+          </div>
+          {cut >= 2 && (
+            <div ref={flapRef} className="absolute top-0 left-0 origin-top-left overflow-hidden will-change-transform" style={{ width: big, height: big }}>
+              <div ref={flapCopyRef} className="absolute top-0 left-0 origin-top-left" style={{ width: size.w, height: size.h }}>
+                <div data-cloth-copy="" className="absolute inset-0">
+                  {children}
+                </div>
+                {/* The paper's underside, shown once the corner has turned past upright. */}
+                <div ref={backRef} className="absolute inset-0 border bg-brand-soft opacity-0" style={{ borderRadius: size.r }} />
+                <div ref={flapShadeRef} className="absolute inset-0 bg-black opacity-0 will-change-[opacity]" style={{ borderRadius: size.r }} />
+              </div>
+            </div>
+          )}
+        </>
+      );
+    } else {
+      const tw = size.w / cols;
+      const th = size.h / rows;
+      copies = Array.from({ length: Math.min(cut, count) }, (_, t) => {
+        const i = t % cols;
+        const j = Math.floor(t / cols);
+        return (
+          <div
+            key={t}
+            ref={(el) => {
+              if (el) tileRefs.current[t] = el;
+            }}
+            // Its own GPU layer from the moment it's made, so the first bend paints nothing.
+            // One pixel wider and taller than its patch, so neighbours overlap and no seam shows.
+            className="absolute top-0 left-0 origin-top-left overflow-hidden will-change-transform [backface-visibility:hidden] [contain:strict]"
+            style={{
+              width: tw + (i < cols - 1 ? 1 : 0),
+              height: th + (j < rows - 1 ? 1 : 0),
+              transform: `translate3d(${i * tw}px,${j * th}px,0)`,
+            }}
+          >
+            <div data-cloth-copy="" className="absolute" style={{ left: -i * tw, top: -j * th, width: size.w, height: size.h }}>
+              {children}
+            </div>
+            {/* Light and shadow across this patch (a few pixels, stretched smooth). Its own layer, so
+                redrawing it repaints nothing else; the clip rounds it to the card's corners. */}
+            <div className="absolute inset-0 overflow-hidden will-change-transform" style={{ borderRadius: cornerRadius(i, j, cols, rows, size.r) }}>
+              <canvas
+                ref={(el) => {
+                  if (el) shadeRefs.current[t] = el;
+                }}
+                width={LIGHT_RES}
+                height={LIGHT_RES}
+                className="block size-full"
+              />
+            </div>
+          </div>
+        );
+      });
+    }
+  }
 
   return (
     <div
       ref={rootRef}
-      className={cn("group relative [perspective:1100px]", className)}
+      className={cn("group relative", className)}
       onPointerEnter={(e) => {
         const sim = simRef.current;
         if (!sim || e.pointerType !== "mouse") return;
         if (!armed) setArmed(true);
-        sim.hovering = true;
-        sim.targetLift = lift;
-        sim.pointerAt(e.clientX, e.clientY, false);
+        sim.hoverStart(...local(e));
       }}
       onPointerMove={(e) => {
-        if (e.pointerType === "mouse" && simRef.current?.hovering) simRef.current.pointerAt(e.clientX, e.clientY, true);
+        const sim = simRef.current;
+        if (e.pointerType === "mouse" && sim?.hovering) sim.pointerAt(...local(e), true);
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") simRef.current?.release();
       }}
       onPointerDown={(e) => {
-        if (e.pointerType !== "mouse") simRef.current?.tap(e.clientX, e.clientY);
-      }}
-      onFocus={() => {
         const sim = simRef.current;
         if (!sim) return;
-        // Keyboard focus keeps the plain card on screen so the focus ring stays visible.
-        sim.focused = true;
-        sim.targetLift = lift * 0.6;
-        wake(sim);
+        if (e.pointerType === "mouse") sim.pressDown();
+        else sim.tap(...local(e));
       }}
+      onPointerUp={(e) => {
+        if (e.pointerType === "mouse") simRef.current?.pressUp();
+      }}
+      onFocus={() => simRef.current?.focus(true)}
       onBlur={(e) => {
-        const sim = simRef.current;
-        if (!sim || e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-        sim.focused = false;
-        if (!sim.hovering) sim.targetLift = 0;
-        wake(sim);
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        simRef.current?.focus(false);
       }}
     >
       {/* Soft contact shadow that grows as the card lifts. */}
@@ -581,74 +369,20 @@ export function ClothCard({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-[8%] -bottom-1 h-10 rounded-[50%] bg-black/20 opacity-0 blur-xl will-change-[opacity,transform] dark:bg-black/60"
       />
-      <div
-        ref={bodyRef}
-        className="relative h-full [transform-style:preserve-3d]"
-        style={{ transformOrigin: pinned ? "50% 0%" : "50% 50%" }}
-      >
+      <div ref={bodyRef} className="relative h-full">
         <div ref={realRef} className="relative h-full will-change-[opacity]">
           {children}
         </div>
-        {armed && cut > 0 && size && seg > 0 && (
+        {copies && (
           <div
             ref={wrapRef}
             aria-hidden="true"
             inert
-            // Its own perspective, so it can fade as one layer without flattening the bend.
             className="pointer-events-none absolute inset-0 will-change-[opacity]"
-            style={{ opacity: 0, perspective: "1100px" }}
+            // Paper turns its corner in real 3D, so it needs a viewpoint of its own.
+            style={{ opacity: 0, perspective: paper ? "1100px" : undefined }}
           >
-            <ClothCopyContext value={true}>
-              {Array.from({ length: Math.min(cut, strips) }, (_, j) => (
-                <div
-                  key={j}
-                  ref={(el) => {
-                    if (el) stripRefs.current[j] = el;
-                  }}
-                  // Promoted to a GPU layer as soon as it is cut (in idle time), so the first bend
-                  // doesn't have to create and paint ten layers at once.
-                  className="absolute top-0 left-0 origin-top-left overflow-hidden will-change-transform [backface-visibility:hidden] [contain:strict]"
-                  style={
-                    axis === "x"
-                      ? { width: seg + 1, height: size.h, transform: `translate3d(${j * seg}px,0,0)` }
-                      : { width: size.w, height: seg + 1, transform: `translate3d(0,${j * seg}px,0)` }
-                  }
-                >
-                  <div
-                    data-cloth-copy=""
-                    className="absolute"
-                    style={
-                      axis === "x"
-                        ? { left: -j * seg, top: 0, width: size.w, height: size.h }
-                        : { left: 0, top: -j * seg, width: size.w, height: size.h }
-                    }
-                  >
-                    {children}
-                  </div>
-                  {/* Light on the fold: their own GPU layers, so only their opacity changes per frame. */}
-                  <div
-                    ref={(el) => {
-                      if (el) shadeRefs.current[j * 2] = el;
-                    }}
-                    className={cn(
-                      "absolute inset-0 opacity-0 will-change-[opacity]",
-                      axis === "x" ? "bg-linear-to-r" : "bg-linear-to-b",
-                      "from-black to-transparent",
-                    )}
-                  />
-                  <div
-                    ref={(el) => {
-                      if (el) shadeRefs.current[j * 2 + 1] = el;
-                    }}
-                    className={cn(
-                      "absolute inset-0 opacity-0 will-change-[opacity]",
-                      axis === "x" ? "bg-linear-to-l" : "bg-linear-to-t",
-                      "from-black to-transparent",
-                    )}
-                  />
-                </div>
-              ))}
-            </ClothCopyContext>
+            <ClothCopyContext value={true}>{copies}</ClothCopyContext>
           </div>
         )}
       </div>
