@@ -12,7 +12,7 @@ export function Toolkit() {
       <ul className="grid gap-5 sm:grid-cols-2">
         {skillGroups.map((group, i) => (
           <li key={group.title}>
-            <ClothCard className="h-full" material="paper" delay={(i % 2) * 0.06}>
+            <ClothCard className="h-full" material="silk" delay={(i % 2) * 0.06}>
               <article className="stitch relative flex h-full flex-col rounded-2xl border bg-card p-7 transition-colors duration-200 group-hover:border-foreground/25 sm:p-8">
                 <div className="flex items-center gap-4">
                   <AnimatedIcon icon={group.icon} motion={motions[i % motions.length]} delay={i * 0.08} className="size-9 text-brand" />

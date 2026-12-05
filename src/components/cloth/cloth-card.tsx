@@ -3,9 +3,7 @@
 import { createContext, startTransition, useContext, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { cutLanded, requestCut } from "./cut-queue";
-import { FoldSim } from "./fold";
-import { gridFor, LIGHT_RES, MESH, MeshSim, type MeshMaterial } from "./mesh";
-import type { ClothSim } from "./physics";
+import { gridFor, LIGHT_PAD, LIGHT_RES, lightReach, MESH, MeshSim, type MeshMaterial } from "./mesh";
 import { onScrollVelocity, prefersReducedMotion, sleep } from "./ticker";
 
 /*
@@ -14,12 +12,13 @@ import { onScrollVelocity, prefersReducedMotion, sleep } from "./ticker";
  * At rest it is the plain card: one crisp layer that people read, click and tab through. Once it
  * gets near the screen it quietly makes copies of itself, a few in each idle moment. When the
  * pointer touches it, it scrolls in, or the page moves fast, the copies take over and move in 3D;
- * once it has settled, it swaps back to the plain card. How it moves depends on its material:
+ * once it has settled, it swaps back to the plain card. How it moves depends on its material
+ * (see mesh.ts):
  *
- *   pillow   swells toward you under the pointer like a lens, sinks when pressed (mesh.ts)
- *   paper    the nearest corner folds over like a dog-ear, showing its underside (fold.ts)
- *   hanging  hangs from a pin; turns, swings and twists when brushed (mesh.ts)
- *   flag     waves in a breeze while the pointer is over it (mesh.ts)
+ *   pillow   swells toward you under the pointer like a lens, sinks when pressed
+ *   silk     a thin sheet; the pointer sends ripples running across it
+ *   hanging  hangs from a pin; turns, swings and twists when brushed
+ *   flag     waves in a breeze while the pointer is over it
  *
  * Only transforms and opacity change while it moves (plus the light on each tile), so the browser
  * composites it on the GPU, and a card that isn't moving costs nothing. Respects "reduce motion".
@@ -28,7 +27,7 @@ import { onScrollVelocity, prefersReducedMotion, sleep } from "./ticker";
  * that would drift between copies. Use useIsClothCopy() to render a still version inside the copies.
  */
 
-export type Material = MeshMaterial | "paper";
+export type Material = MeshMaterial;
 
 const ClothCopyContext = createContext(false);
 
@@ -49,6 +48,16 @@ function cornerRadius(i: number, j: number, cols: number, rows: number, r: numbe
   if (bottom && right) return `0 0 ${r}px 0`;
   if (bottom && left) return `0 0 0 ${r}px`;
   return undefined;
+}
+
+/**
+ * A mask that fades a light patch in across `before` and out across `after` (each a share of the
+ * tile, 0 at the card's own edges): rising over the whole overlap, so neighbours always sum to one.
+ */
+function fade(to: "right" | "bottom", before: number, after: number, size: number) {
+  const a = before ? `transparent 0px, #000 ${2 * before * size}px` : "#000 0px";
+  const b = after ? `#000 calc(100% - ${2 * after * size}px), transparent 100%` : "#000 100%";
+  return `linear-gradient(to ${to}, ${a}, ${b})`;
 }
 
 type ClothCardProps = {
@@ -87,17 +96,11 @@ export function ClothCard({
   const shadowRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const tileRefs = useRef<HTMLDivElement[]>([]);
+  const lightRefs = useRef<HTMLDivElement[]>([]);
   const shadeRefs = useRef<HTMLCanvasElement[]>([]);
-  // Paper's parts: the card clipped to the near side of the fold, and the folding corner.
-  const baseRef = useRef<HTMLDivElement>(null);
-  const baseCopyRef = useRef<HTMLDivElement>(null);
-  const flapRef = useRef<HTMLDivElement>(null);
-  const flapCopyRef = useRef<HTMLDivElement>(null);
-  const backRef = useRef<HTMLDivElement>(null);
-  const flapShadeRef = useRef<HTMLDivElement>(null);
   /** Roughly how heavy one copy of the card is (its element count): light cards make many copies at once. */
   const weightRef = useRef(40);
-  const simRef = useRef<ClothSim | null>(null);
+  const simRef = useRef<MeshSim | null>(null);
   const enteredRef = useRef(false);
 
   /** Close enough to the screen to start making copies. */
@@ -110,11 +113,9 @@ export function ClothCard({
   // Phones and tablets get fewer, larger tiles.
   const [coarse] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
 
-  const paper = material === "paper";
-  const config = paper ? null : MESH[material];
-  const budget = config ? Math.max(4, Math.round((maxTiles ?? config.maxTiles) * (coarse ? 0.6 : 1))) : 0;
-  // Paper always needs exactly two copies: the card, and its folding corner.
-  const [cols, rows] = !size ? [0, 0] : config ? gridFor(size.w, size.h, config.tile, budget) : [2, 1];
+  const config = MESH[material];
+  const budget = Math.max(4, Math.round((maxTiles ?? config.maxTiles) * (coarse ? 0.6 : 1)));
+  const [cols, rows] = size ? gridFor(size.w, size.h, config.tile, budget) : [0, 0];
   const count = cols * rows;
 
   // Measure the card (and its corner rounding, to match the light to it).
@@ -143,7 +144,7 @@ export function ClothCard({
     if (!root || !body || !real || !shadow || !cols || prefersReducedMotion()) return;
 
     const dom = { root, body, real, shadow };
-    const sim = material === "paper" ? new FoldSim(dom, strength, sway) : new MeshSim(dom, material, cols, rows, strength, sway);
+    const sim = new MeshSim(dom, material, cols, rows, strength, sway);
     sim.entered = enteredRef.current;
     simRef.current = sim;
     sim.setSize(real.offsetWidth, real.offsetHeight);
@@ -244,13 +245,17 @@ export function ClothCard({
     const sim = simRef.current;
     const wrap = wrapRef.current;
     if (!sim) return;
-    const done = armed && count > 0 && cut >= count && wrap;
-    if (sim instanceof FoldSim) {
-      const [base, baseCopy, flap, flapCopy, back, shade] = [baseRef, baseCopyRef, flapRef, flapCopyRef, backRef, flapShadeRef].map((r) => r.current);
-      sim.attach(done && wrap && base && baseCopy && flap && flapCopy && back && shade ? { wrap, base, baseCopy, flap, flapCopy, back, shade } : null);
-    } else if (sim instanceof MeshSim) {
-      sim.attach(done && wrap ? { wrap, tiles: tileRefs.current.slice(0, count), shades: shadeRefs.current.slice(0, count) } : null);
-    }
+    const done = armed && count > 0 && cut >= count;
+    sim.attach(
+      done && wrap
+        ? {
+            wrap,
+            tiles: tileRefs.current.slice(0, count),
+            lights: lightRefs.current.slice(0, count),
+            shades: shadeRefs.current.slice(0, count),
+          }
+        : null,
+    );
   }, [armed, cut, count, size, cols, rows, material, strength, sway, enter, delay]);
 
   const local = (e: React.PointerEvent) => {
@@ -260,42 +265,14 @@ export function ClothCard({
 
   let copies: React.ReactNode = null;
   if (armed && cut > 0 && size && count > 0) {
-    if (paper) {
-      // A clip far bigger than the card, so it can turn to any angle and still cover it.
-      const big = 2 * (size.w + size.h);
-      copies = (
-        <>
-          <div ref={baseRef} className="absolute top-0 left-0 origin-top-left overflow-hidden will-change-transform" style={{ width: big, height: big }}>
-            <div
-              ref={baseCopyRef}
-              data-cloth-copy=""
-              className="absolute top-0 left-0 origin-top-left will-change-transform"
-              style={{ width: size.w, height: size.h }}
-            >
-              {children}
-            </div>
-          </div>
-          {cut >= 2 && (
-            <div ref={flapRef} className="absolute top-0 left-0 origin-top-left overflow-hidden will-change-transform" style={{ width: big, height: big }}>
-              <div ref={flapCopyRef} className="absolute top-0 left-0 origin-top-left" style={{ width: size.w, height: size.h }}>
-                <div data-cloth-copy="" className="absolute inset-0">
-                  {children}
-                </div>
-                {/* The paper's underside, shown once the corner has turned past upright. */}
-                <div ref={backRef} className="absolute inset-0 border bg-brand-soft opacity-0" style={{ borderRadius: size.r }} />
-                <div ref={flapShadeRef} className="absolute inset-0 bg-black opacity-0 will-change-[opacity]" style={{ borderRadius: size.r }} />
-              </div>
-            </div>
-          )}
-        </>
-      );
-    } else {
-      const tw = size.w / cols;
-      const th = size.h / rows;
-      copies = Array.from({ length: Math.min(cut, count) }, (_, t) => {
-        const i = t % cols;
-        const j = Math.floor(t / cols);
-        return (
+    const tw = size.w / cols;
+    const th = size.h / rows;
+    // The light canvas's hidden margin, as a share of the patch.
+    const pad = LIGHT_PAD * 100;
+    const made = Array.from({ length: Math.min(cut, count) }, (_, t) => [t, t % cols, Math.floor(t / cols)] as const);
+    copies = (
+      <>
+        {made.map(([t, i, j]) => (
           <div
             key={t}
             ref={(el) => {
@@ -313,22 +290,53 @@ export function ClothCard({
             <div data-cloth-copy="" className="absolute" style={{ left: -i * tw, top: -j * th, width: size.w, height: size.h }}>
               {children}
             </div>
-            {/* Light and shadow across this patch (a few pixels, stretched smooth). Its own layer, so
-                redrawing it repaints nothing else; the clip rounds it to the card's corners. */}
-            <div className="absolute inset-0 overflow-hidden will-change-transform" style={{ borderRadius: cornerRadius(i, j, cols, rows, size.r) }}>
-              <canvas
-                ref={(el) => {
-                  if (el) shadeRefs.current[t] = el;
-                }}
-                width={LIGHT_RES}
-                height={LIGHT_RES}
-                className="block size-full"
-              />
-            </div>
           </div>
-        );
-      });
-    }
+        ))}
+        {/* Light and shadow over the card, one patch per tile, each moving with its tile. A patch
+            reaches halfway into its neighbours and fades out across them, and the patches add up
+            (plus-lighter, inside their own group), so together they give exactly the full light with
+            no line where tiles meet. */}
+        <div className="absolute inset-0 isolate">
+          {made.map(([t, i, j]) => {
+            const [l, r, top, bottom] = lightReach(i, j, cols, rows);
+            const radius = cornerRadius(i, j, cols, rows, size.r);
+            return (
+              <div
+                key={t}
+                ref={(el) => {
+                  if (el) lightRefs.current[t] = el;
+                }}
+                className="absolute top-0 left-0 origin-top-left will-change-transform [backface-visibility:hidden]"
+                style={{ width: tw, height: th, mixBlendMode: "plus-lighter", transform: `translate3d(${i * tw}px,${j * th}px,0)` }}
+              >
+                <div
+                  className={cn("absolute", radius && "overflow-hidden")}
+                  style={{
+                    left: -l * tw,
+                    top: -top * th,
+                    width: (1 + l + r) * tw,
+                    height: (1 + top + bottom) * th,
+                    borderRadius: radius,
+                    maskImage: `${fade("right", l, r, tw)}, ${fade("bottom", top, bottom, th)}`,
+                    maskComposite: "intersect",
+                  }}
+                >
+                  <canvas
+                    ref={(el) => {
+                      if (el) shadeRefs.current[t] = el;
+                    }}
+                    width={LIGHT_RES}
+                    height={LIGHT_RES}
+                    className="absolute block max-w-none"
+                    style={{ left: `${-pad}%`, top: `${-pad}%`, width: `${100 + 2 * pad}%`, height: `${100 + 2 * pad}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </>
+    );
   }
 
   return (
@@ -378,9 +386,7 @@ export function ClothCard({
             ref={wrapRef}
             aria-hidden="true"
             inert
-            className="pointer-events-none absolute inset-0 will-change-[opacity]"
-            // Paper turns its corner in real 3D, so it needs a viewpoint of its own.
-            style={{ opacity: 0, perspective: paper ? "1100px" : undefined }}
+            className="pointer-events-none absolute inset-0 opacity-0 will-change-[opacity]"
           >
             <ClothCopyContext value={true}>{copies}</ClothCopyContext>
           </div>

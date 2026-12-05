@@ -146,7 +146,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
               <ol className="grid gap-5 sm:grid-cols-2">
                 {project.approach.map((step, i) => (
                   <li key={step.title}>
-                    <ClothCard className="h-full" material="paper" delay={(i % 2) * 0.06}>
+                    <ClothCard className="h-full" material="silk" delay={(i % 2) * 0.06}>
                       <div className="stitch relative h-full rounded-2xl border bg-card p-6">
                         <p className="font-display text-sm font-semibold text-brand">{String(i + 1).padStart(2, "0")}</p>
                         <h3 className="mt-2 text-lg font-semibold text-foreground">{step.title}</h3>

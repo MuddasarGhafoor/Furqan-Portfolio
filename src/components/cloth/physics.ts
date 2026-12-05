@@ -18,11 +18,13 @@ export const LIGHT = (() => {
 })();
 
 export const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
-export const smooth = (t: number) => t * t * (3 - 2 * t);
 
-/** How dark (positive) or light (negative) a surface facing along this unit normal should look. */
-export function shadeFor(nx: number, ny: number, nz: number) {
-  const facing = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] - LIGHT[2];
+/**
+ * How dark (positive) or light (negative) a surface facing along this unit normal should look.
+ * `gain` makes gentle slopes catch the light more (a sheen), without making the darkest parts darker.
+ */
+export function shadeFor(nx: number, ny: number, nz: number, gain = 1) {
+  const facing = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] - LIGHT[2]) * gain;
   return facing < 0 ? Math.min(0.32, -facing * 1.6) : -Math.min(0.14, facing * 0.8);
 }
 

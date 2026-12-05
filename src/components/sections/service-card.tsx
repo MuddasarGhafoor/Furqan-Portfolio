@@ -10,7 +10,7 @@ const motions: IconMotion[] = ["flip", "swing", "tilt", "spin", "lift", "pop"];
 /** A service (or a principle) as a cloth card with an icon that draws itself in and moves on hover. */
 export function ServiceCard({ service, index, detailed = false }: { service: CardContent; index: number; detailed?: boolean }) {
   return (
-    <ClothCard className="h-full" material="paper" delay={(index % 4) * 0.06}>
+    <ClothCard className="h-full" material="silk" delay={(index % 4) * 0.06}>
       <article className="stitch relative flex h-full flex-col rounded-2xl border bg-card p-7 transition-colors duration-200 group-hover:border-foreground/25 sm:p-8">
         <div className="flex items-start justify-between">
           <AnimatedIcon icon={service.icon} motion={motions[index % motions.length]} delay={index * 0.08} className="size-10 text-brand" />

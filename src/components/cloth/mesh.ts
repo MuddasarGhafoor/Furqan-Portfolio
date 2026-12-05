@@ -13,14 +13,15 @@ import { wake } from "./ticker";
  *
  *   pillow   soft and padded. It swells toward you under the pointer, like a lens, sinks when
  *            pressed, and sends a ring outward when the click lets go. Drops onto the page.
+ *   silk     a thin sheet lying flat. It never tilts: moving the pointer pushes a soft swell
+ *            ahead of it that runs on across the sheet, a click drops a ring of ripples, and
+ *            it settles onto the page with a wave rolling down it.
  *   hanging  hangs from a pin at the top. It turns away from the pointer, swings and twists
  *            when brushed or when the page moves.
  *   flag     a wide slab that waves in a breeze while the pointer is over it.
- *
- * (Paper folds instead of bending; see fold.ts.)
  */
 
-export type MeshMaterial = "pillow" | "hanging" | "flag";
+export type MeshMaterial = "pillow" | "silk" | "hanging" | "flag";
 
 type Config = {
   /** How fast ripples travel, how firmly the surface returns flat, and how fast motion dies away. */
@@ -42,6 +43,8 @@ type Config = {
 
 export const MESH: Record<MeshMaterial, Config> = {
   pillow: { tension: 300, stiffness: 55, damping: 7, lift: 14, tilt: 2, depth: 40, reach: 0.28, tile: 95, maxTiles: 20 },
+  // Slow, light and loosely held, so ripples are slow enough to watch and travel the whole sheet.
+  silk: { tension: 80, stiffness: 14, damping: 2.6, lift: 4, tilt: 0, depth: 24, reach: 0.2, tile: 62, maxTiles: 30 },
   hanging: { tension: 260, stiffness: 40, damping: 4.5, lift: 6, tilt: 0, depth: 10, reach: 0.25, tile: 60, maxTiles: 12 },
   flag: { tension: 500, stiffness: 30, damping: 3.5, lift: 0, tilt: 1.2, depth: 9, reach: 0.18, tile: 140, maxTiles: 24 },
 };
@@ -84,8 +87,26 @@ function warp(x0: number, y0: number, x1: number, y1: number, x2: number, y2: nu
 
 /** Pixels across each tile's light canvas: light changes slowly, so a few are plenty once stretched. */
 export const LIGHT_RES = 12;
+/**
+ * Each light canvas also covers one of its pixels past its area on every side, and that margin is
+ * cut off. A stretched canvas fades out across its outermost pixel; this keeps that fade out of
+ * sight at the card's edges.
+ */
+export const LIGHT_PAD = 1 / (LIGHT_RES - 2);
 
-export type MeshParts = { wrap: HTMLElement; tiles: HTMLElement[]; shades: HTMLCanvasElement[] };
+/**
+ * How far a tile's light patch reaches into its neighbours (left, right, top, bottom, as a share of
+ * the tile): halfway into each, and not at all past the card's own edges.
+ */
+export function lightReach(i: number, j: number, cols: number, rows: number) {
+  return [i > 0 ? 0.5 : 0, i < cols - 1 ? 0.5 : 0, j > 0 ? 0.5 : 0, j < rows - 1 ? 0.5 : 0] as const;
+}
+
+/**
+ * The copies of the card (tiles, which overlap their neighbours by a pixel so no gap shows), and
+ * above all of them the light (one patch per tile, fading out into its neighbours; see ClothCard).
+ */
+export type MeshParts = { wrap: HTMLElement; tiles: HTMLElement[]; lights: HTMLElement[]; shades: HTMLCanvasElement[] };
 
 export class MeshSim implements ClothSim {
   readonly c: Config;
@@ -105,6 +126,8 @@ export class MeshSim implements ClothSim {
   /** What was last written to each tile's corners, and the light last drawn, to skip work that hasn't changed. */
   readonly drawn: Float32Array;
   readonly litS: Float32Array;
+  /** The part of the light map each tile's light canvas shows (x, y, width, height, in map pixels). */
+  readonly lightSrc: Float32Array;
   /** The light map: one pixel per grid point. */
   map: HTMLCanvasElement | null = null;
   mapCtx: CanvasRenderingContext2D | null = null;
@@ -159,7 +182,22 @@ export class MeshSim implements ClothSim {
     this.S = new Float32Array(n);
     this.drawn = new Float32Array(cols * rows * 8).fill(Number.NaN);
     this.litS = new Float32Array(n).fill(Number.NaN);
-    this.springs = [this.lift, this.rx, this.ry, this.rz, this.twist, this.ty, this.press, this.wind];
+    // Map pixel centres sit on the grid points; each canvas covers its patch and reach, plus the
+    // hidden margin, so it blends exactly between the grid points under it.
+    this.lightSrc = new Float32Array(cols * rows * 4);
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        const [l, r, top, bottom] = lightReach(i, j, cols, rows);
+        const w = 1 + l + r;
+        const h = 1 + top + bottom;
+        const q = (j * cols + i) * 4;
+        this.lightSrc[q] = i - l + 0.5 - w * LIGHT_PAD;
+        this.lightSrc[q + 1] = j - top + 0.5 - h * LIGHT_PAD;
+        this.lightSrc[q + 2] = w * (1 + 2 * LIGHT_PAD);
+        this.lightSrc[q + 3] = h * (1 + 2 * LIGHT_PAD);
+      }
+    }
+    this.springs =[this.lift, this.rx, this.ry, this.rz, this.twist, this.ty, this.press, this.wind];
   }
 
   get depth() {
@@ -167,7 +205,8 @@ export class MeshSim implements ClothSim {
   }
 
   get ready() {
-    return this.parts !== null && this.parts.tiles.length === this.cols * this.rows && this.W > 0;
+    const n = this.cols * this.rows;
+    return this.parts !== null && this.parts.tiles.length === n && this.parts.lights.length === n && this.W > 0;
   }
 
   setSize(w: number, h: number) {
@@ -286,6 +325,27 @@ export class MeshSim implements ClothSim {
     }
   }
 
+  /**
+   * A push along the direction (dirX, dirY): the surface rises just ahead of the pointer and dips
+   * just behind it, so the swell travels on in the same direction, like fabric pushed by a finger.
+   */
+  drag(dirX: number, dirY: number, amount: number, reach: number) {
+    if (!this.ready) return;
+    const { cols, rows, nx } = this;
+    const tw = this.W / cols;
+    const th = this.H / rows;
+    const s = reach * Math.sqrt(this.W * this.H);
+    const inv = 1 / (2 * s * s);
+    for (let j = 0; j <= rows; j++) {
+      for (let i = 0; i <= cols; i++) {
+        const ddx = i * tw - this.ptrX;
+        const ddy = j * th - this.ptrY;
+        const along = (ddx * dirX + ddy * dirY) / s;
+        this.v[j * nx + i] += amount * along * Math.exp(-(ddx * ddx + ddy * ddy) * inv);
+      }
+    }
+  }
+
   /** Recompute the pointer's steady falloff. */
   aim() {
     const { cols, rows, nx, W, H } = this;
@@ -308,6 +368,8 @@ export class MeshSim implements ClothSim {
   pressTarget() {
     if (!this.hovering || this.focused) return 0;
     if (this.material === "pillow") return this.pressed ? -1.4 : 1;
+    // A fingertip resting lightly on the sheet, pressing in when clicked.
+    if (this.material === "silk") return this.pressed ? -1.1 : -0.3;
     if (this.material === "hanging") return -0.4;
     return 0.5;
   }
@@ -339,6 +401,9 @@ export class MeshSim implements ClothSim {
       if (this.material === "pillow") {
         // A small wake trails the pointer across the padding.
         this.kick(Math.min(d * 8, travel * d * 0.35), 0.12);
+      } else if (this.material === "silk") {
+        // The swell runs ahead of the pointer and on across the sheet.
+        if (travel > 0.5) this.drag((x - px) / travel, (y - py) / travel, Math.min(d * 9, travel * d * 0.7), 0.2);
       } else if (this.material === "hanging") {
         this.kick(Math.min(d * 12, travel * d * 0.6), 0.2);
         if (this.W) {
@@ -364,6 +429,8 @@ export class MeshSim implements ClothSim {
     this.press.target = this.pressTarget();
     // Letting go of a pressed cushion sends a ring out from under the pointer.
     if (this.material === "pillow") this.kick(-this.depth * 22, 0.16);
+    // Lifting the fingertip off the silk lets the dent spring back as a ring of ripples.
+    if (this.material === "silk") this.kick(-this.depth * 22, 0.15);
     wake(this);
   }
 
@@ -385,6 +452,9 @@ export class MeshSim implements ClothSim {
     const u = this.W ? x / this.W - 0.5 : 0;
     if (this.material === "pillow") {
       this.kick(this.depth * 26, 0.18);
+    } else if (this.material === "silk") {
+      // Like a drop on still water: a ring runs out from the finger to the edges and back.
+      this.kick(this.depth * 30, 0.15);
     } else if (this.material === "hanging") {
       this.twist.v += u * 5;
       this.rz.v += u * 80;
@@ -417,6 +487,12 @@ export class MeshSim implements ClothSim {
       // The padding breathes: the middle bobs as the page moves.
       for (let j = 0; j <= rows; j++)
         for (let i = 0; i <= cols; i++) this.v[j * nx + i] += push * 0.5 * Math.sin((Math.PI * i) / cols) * Math.sin((Math.PI * j) / rows);
+    } else if (this.material === "silk") {
+      // The trailing hem catches the draught and a wave runs up the sheet from it.
+      for (let j = 0; j <= rows; j++) {
+        const e = push > 0 ? j / rows : 1 - j / rows;
+        for (let i = 0; i <= cols; i++) this.v[j * nx + i] += Math.abs(push) * 1.1 * e * e * e;
+      }
     } else if (this.material === "hanging") {
       this.rz.v += push * 0.08;
       this.twist.v += push * 0.002;
@@ -449,6 +525,8 @@ export class MeshSim implements ClothSim {
             const ddy = (j / rows - 0.5) * H;
             this.w[j * nx + i] = this.depth * 0.8 * (Math.exp(-(ddx * ddx + ddy * ddy) / (2 * s * s)) - 0.35);
           }
+      } else if (this.material === "silk") {
+        this.drape();
       } else if (this.material === "hanging") {
         this.swingIn();
       } else {
@@ -457,6 +535,31 @@ export class MeshSim implements ClothSim {
       }
     }
     wake(this);
+  }
+
+  /**
+   * Silk laid onto the page from its top edge: it comes down from just above, and a swell rolls
+   * from the top hem to the bottom, bounces off it, and smooths out.
+   */
+  drape() {
+    const { cols, rows, nx, H } = this;
+    this.lift.set(26);
+    this.rx.set(6);
+    // A swell near the top, moving down at the sheet's own wave speed (in px/s, scaled to 100px units).
+    const speed = Math.sqrt(this.c.tension);
+    const amp = this.depth * 1.1;
+    const at = 0.12;
+    const width = 0.24;
+    for (let j = 0; j <= rows; j++) {
+      const y = j / rows;
+      const g = Math.exp(-(((y - at) / width) ** 2));
+      // Travelling wave w(y - ct): its speed is -c times its slope.
+      const slope = (amp * g * (-2 * (y - at))) / (width * width) / (H / 100);
+      for (let i = 0; i <= cols; i++) {
+        this.w[j * nx + i] = amp * g;
+        this.v[j * nx + i] = -speed * slope;
+      }
+    }
   }
 
   swingIn() {
@@ -546,7 +649,9 @@ export class MeshSim implements ClothSim {
       }
     }
 
-    // Light at every point, from the way the surface faces around it.
+    // Light at every point, from the way the surface faces around it. Silk has a sheen, so even
+    // its low ripples catch the light.
+    const gain = material === "silk" ? 2.2 : 1;
     for (let j = 0; j <= rows; j++) {
       for (let i = 0; i <= cols; i++) {
         const k = j * nx + i;
@@ -564,7 +669,7 @@ export class MeshSim implements ClothSim {
         const nY = az * bx - ax * bz;
         const nZ = ax * by - ay * bx;
         const len = Math.hypot(nX, nY, nZ) || 1;
-        this.S[k] = shadeFor(nX / len, nY / len, nZ / len);
+        this.S[k] = shadeFor(nX / len, nY / len, nZ / len, gain);
       }
     }
     return most;
@@ -619,8 +724,10 @@ export class MeshSim implements ClothSim {
         drawn[q + 7] = PY[k3];
 
         const m = warp(PX[k0], PY[k0], PX[k1], PY[k1], PX[k2], PY[k2], PX[k3], PY[k3], tw, th);
-        if (m) parts.tiles[t].style.transform = m;
-
+        if (m) {
+          parts.tiles[t].style.transform = m;
+          parts.lights[t].style.transform = m;
+        }
       }
     }
     this.light();
@@ -648,14 +755,12 @@ export class MeshSim implements ClothSim {
       px[k * 4 + 3] = Math.round(Math.min(1, Math.abs(s)) * 255);
     }
     mapCtx.putImageData(mapData, 0, 0);
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < cols; i++) {
-        const ctx = lightCtx[j * cols + i];
-        if (!ctx) continue;
-        ctx.clearRect(0, 0, LIGHT_RES, LIGHT_RES);
-        // Pixel centres sit on the grid points, so this patch blends exactly between its four corners.
-        ctx.drawImage(map, i + 0.5, j + 0.5, 1, 1, 0, 0, LIGHT_RES, LIGHT_RES);
-      }
+    const src = this.lightSrc;
+    for (let t = 0; t < cols * rows; t++) {
+      const ctx = lightCtx[t];
+      if (!ctx) continue;
+      ctx.clearRect(0, 0, LIGHT_RES, LIGHT_RES);
+      ctx.drawImage(map, src[t * 4], src[t * 4 + 1], src[t * 4 + 2], src[t * 4 + 3], 0, 0, LIGHT_RES, LIGHT_RES);
     }
   }
 }
