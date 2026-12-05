@@ -21,10 +21,10 @@ export const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.ma
 
 /**
  * How far a surface facing along this unit normal has turned away from the light (0 to 1, positive)
- * or toward it (0 to -1), compared with lying flat. `gain` lets gentle slopes reach full strength sooner.
+ * or toward it (0 to -1), compared with lying flat.
  */
-export function sheenFor(nx: number, ny: number, nz: number, gain = 1) {
-  const facing = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] - LIGHT[2]) * gain;
+export function sheenFor(nx: number, ny: number, nz: number) {
+  const facing = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] - LIGHT[2];
   return facing < 0 ? Math.min(1, -facing * 5) : -Math.min(1, facing * 5.5);
 }
 
@@ -75,8 +75,8 @@ export function paintBody(dom: SimDom, ty: number, opacity: number, height: numb
   dom.body.style.transform = Math.abs(ty) > 0.05 ? `translate3d(0,${ty.toFixed(2)}px,0)` : "";
   dom.root.style.opacity = opacity < 1 ? opacity.toFixed(3) : "";
   const h = clamp(height, 0, 1);
-  dom.shadow.style.opacity = (h * 0.9).toFixed(3);
-  dom.shadow.style.transform = `translateY(${(h * 10).toFixed(2)}px) scale(${(0.92 + h * 0.08).toFixed(3)})`;
+  dom.shadow.style.opacity = (h * 0.55).toFixed(3);
+  dom.shadow.style.transform = `translateY(${(h * 6).toFixed(2)}px) scale(${(0.94 + h * 0.06).toFixed(3)})`;
 }
 
 /** Runs `substep` at a fixed rate for however much time has passed. */

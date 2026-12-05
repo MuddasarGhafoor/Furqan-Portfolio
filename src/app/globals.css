@@ -121,16 +121,23 @@
   }
 }
 
-/* A dashed seam just inside a card's edge, like the stitching on a fabric label. */
+/*
+ * A fine dashed seam just inside a card's edge, like the stitching on a fabric label. Quiet at
+ * rest; when the card is hovered the thread turns indigo, a calm sign that it responds.
+ */
 @utility stitch {
   position: relative;
   &::after {
     content: "";
     position: absolute;
     inset: 6px;
-    border: 1.5px dashed var(--thread);
+    border: 1px dashed color-mix(in oklab, var(--thread) 70%, transparent);
     border-radius: inherit;
     pointer-events: none;
+    transition: border-color 0.3s var(--ease-snap);
+  }
+  .group:hover &::after {
+    border-color: color-mix(in oklab, var(--brand) 50%, transparent);
   }
 }
 

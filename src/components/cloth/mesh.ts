@@ -13,9 +13,12 @@ import { wake } from "./ticker";
  *
  *   pillow   soft and padded. It swells toward you under the pointer, like a lens, sinks when
  *            pressed, and sends a ring outward when the click lets go. Drops onto the page.
- *   silk     a thin sheet lying flat. It never tilts: moving the pointer pushes a soft swell
- *            ahead of it that runs on across the sheet, a click drops a ring of ripples, and
- *            it settles onto the page with a wave rolling down it.
+ *   silk     a thin sheet lying flat. It never tilts: a quick sweep of the pointer pushes a soft
+ *            swell ahead of it, a click sends out a gentle ring, and it settles onto the page
+ *            with a low wave rolling down it.
+ *
+ * All of them stay calm: slow pointer movement (reading) leaves them still, they settle quickly,
+ * and only loose things (tags, flags) react to scrolling.
  *   hanging  hangs from a pin at the top. It turns away from the pointer, swings and twists
  *            when brushed or when the page moves.
  *   flag     a wide slab that waves in a breeze while the pointer is over it.
@@ -42,11 +45,11 @@ type Config = {
 };
 
 export const MESH: Record<MeshMaterial, Config> = {
-  pillow: { tension: 300, stiffness: 55, damping: 7, lift: 14, tilt: 2, depth: 40, reach: 0.28, tile: 95, maxTiles: 20 },
-  // Slow, light and loosely held, so ripples are slow enough to watch and travel the whole sheet.
-  silk: { tension: 80, stiffness: 14, damping: 2.6, lift: 4, tilt: 0, depth: 24, reach: 0.2, tile: 62, maxTiles: 30 },
-  hanging: { tension: 260, stiffness: 40, damping: 4.5, lift: 6, tilt: 0, depth: 10, reach: 0.25, tile: 60, maxTiles: 12 },
-  flag: { tension: 500, stiffness: 30, damping: 3.5, lift: 0, tilt: 1.2, depth: 9, reach: 0.18, tile: 140, maxTiles: 24 },
+  // Kept calm on purpose: small movements, well damped so nothing jiggles, and cards settle fast.
+  pillow: { tension: 300, stiffness: 75, damping: 11, lift: 8, tilt: 0.8, depth: 20, reach: 0.32, tile: 95, maxTiles: 20 },
+  silk: { tension: 130, stiffness: 32, damping: 5, lift: 4, tilt: 0, depth: 12, reach: 0.26, tile: 70, maxTiles: 20 },
+  hanging: { tension: 260, stiffness: 55, damping: 7, lift: 4, tilt: 0, depth: 6, reach: 0.25, tile: 60, maxTiles: 12 },
+  flag: { tension: 500, stiffness: 40, damping: 5, lift: 0, tilt: 0.5, depth: 5, reach: 0.18, tile: 140, maxTiles: 24 },
 };
 
 /** Columns and rows of tiles for a card of this size: close to the preferred size, within the budget. */
@@ -87,16 +90,15 @@ function warp(x0: number, y0: number, x1: number, y1: number, x2: number, y2: nu
 
 /**
  * How the cloth catches the light, per theme: the colour and strongest opacity laid over a fold
- * turned away from the light, and over one turned toward it. Never a dark shadow inside the card:
- * folds pick up a faint indigo, like dyed cotton, and lit ones a soft satin sheen.
+ * turned away from the light, and over one turned toward it. Only a hint, enough to tell the eye
+ * the surface bent: never a shadow, never a shine you notice before the content.
  */
 type Sheen = { away: readonly [number, number, number, number]; toward: readonly [number, number, number, number] };
 const SHEEN: { light: Sheen; dark: Sheen } = {
-  // The brand indigo (oklch 0.47 0.17 268), very faint. White barely shows on the pale card itself,
-  // but gives pictures and darker panels inside it a soft gloss.
-  light: { away: [51, 79, 184, 0.09], toward: [255, 255, 255, 0.22] },
-  // On the dark card the sheen does the work; the far side of a fold stays as it is.
-  dark: { away: [0, 0, 0, 0], toward: [255, 255, 255, 0.1] },
+  // A trace of the brand indigo (oklch 0.47 0.17 268) in the folds, and the lightest gloss.
+  light: { away: [51, 79, 184, 0.035], toward: [255, 255, 255, 0.08] },
+  // On the dark card, a faint lift on the lit side only.
+  dark: { away: [0, 0, 0, 0], toward: [255, 255, 255, 0.04] },
 };
 
 /** Pixels across each tile's light canvas: light changes slowly, so a few are plenty once stretched. */
@@ -156,9 +158,9 @@ export class MeshSim implements ClothSim {
   lift = new Spring(0, 170, 22);
   rx = new Spring(0, 170, 22);
   ry = new Spring(0, 170, 22);
-  // Loose springs, so hanging pieces swing and twist a few times before they settle.
-  rz = new Spring(0, 55, 3.4);
-  twist = new Spring(0, 42, 4);
+  // Softer springs, so hanging pieces swing once or twice and settle.
+  rz = new Spring(0, 55, 6.5);
+  twist = new Spring(0, 42, 7);
   ty = new Spring(0, 240, 28);
   press = new Spring(0, 70, 13);
   wind = new Spring(0, 14, 6);
@@ -383,9 +385,9 @@ export class MeshSim implements ClothSim {
 
   pressTarget() {
     if (!this.hovering || this.focused) return 0;
-    if (this.material === "pillow") return this.pressed ? -1.4 : 1;
+    if (this.material === "pillow") return this.pressed ? -0.9 : 0.7;
     // A fingertip resting lightly on the sheet, pressing in when clicked.
-    if (this.material === "silk") return this.pressed ? -1.1 : -0.3;
+    if (this.material === "silk") return this.pressed ? -0.7 : -0.2;
     if (this.material === "hanging") return -0.4;
     return 0.5;
   }
@@ -393,7 +395,7 @@ export class MeshSim implements ClothSim {
   hoverStart(x: number, y: number) {
     this.hovering = true;
     if (!this.focused) this.lift.target = this.c.lift * this.strength;
-    if (this.material === "flag") this.wind.target = 1;
+    if (this.material === "flag") this.wind.target = 0.6;
     this.pointerAt(x, y, false);
   }
 
@@ -410,24 +412,28 @@ export class MeshSim implements ClothSim {
       this.rx.target = (0.5 - vv) * this.c.tilt;
       this.ry.target = (u - 0.5) * this.c.tilt;
     }
-    if (this.material === "hanging" && this.hovering && !this.focused) this.twist.target = (u - 0.5) * 0.45;
+    if (this.material === "hanging" && this.hovering && !this.focused) this.twist.target = (u - 0.5) * 0.16;
     if (moved) {
       const travel = Math.hypot(x - px, y - py);
+      // Only a quick sweep stirs the surface: moving slowly to read leaves the card still.
+      const fast = Math.max(0, travel - 4);
       const d = this.depth;
-      if (this.material === "pillow") {
-        // A small wake trails the pointer across the padding.
-        this.kick(Math.min(d * 8, travel * d * 0.35), 0.12);
-      } else if (this.material === "silk") {
-        // The swell runs ahead of the pointer and on across the sheet.
-        if (travel > 0.5) this.drag((x - px) / travel, (y - py) / travel, Math.min(d * 9, travel * d * 0.7), 0.2);
-      } else if (this.material === "hanging") {
-        this.kick(Math.min(d * 12, travel * d * 0.6), 0.2);
-        if (this.W) {
-          this.twist.v += ((x - px) / this.W) * 4;
-          this.rz.v += ((x - px) / this.W) * 60;
+      if (fast > 0) {
+        if (this.material === "pillow") {
+          // A small wake trails the pointer across the padding.
+          this.kick(Math.min(d * 4, fast * d * 0.2), 0.14);
+        } else if (this.material === "silk") {
+          // A soft swell runs ahead of the pointer.
+          this.drag((x - px) / travel, (y - py) / travel, Math.min(d * 5, fast * d * 0.35), 0.22);
+        } else if (this.material === "hanging") {
+          this.kick(Math.min(d * 8, fast * d * 0.4), 0.2);
+          if (this.W) {
+            this.twist.v += ((x - px) / this.W) * 1.6;
+            this.rz.v += ((x - px) / this.W) * 22;
+          }
+        } else {
+          this.kick(Math.min(d * 6, fast * d * 0.3), 0.15);
         }
-      } else {
-        this.kick(Math.min(d * 10, travel * d * 0.5), 0.15);
       }
     }
     wake(this);
@@ -444,9 +450,9 @@ export class MeshSim implements ClothSim {
     this.pressed = false;
     this.press.target = this.pressTarget();
     // Letting go of a pressed cushion sends a ring out from under the pointer.
-    if (this.material === "pillow") this.kick(-this.depth * 22, 0.16);
-    // Lifting the fingertip off the silk lets the dent spring back as a ring of ripples.
-    if (this.material === "silk") this.kick(-this.depth * 22, 0.15);
+    if (this.material === "pillow") this.kick(-this.depth * 10, 0.16);
+    // Lifting the fingertip off the silk lets the dent spring back as a soft ring.
+    if (this.material === "silk") this.kick(-this.depth * 10, 0.16);
     wake(this);
   }
 
@@ -467,15 +473,15 @@ export class MeshSim implements ClothSim {
     this.pointerAt(x, y, false);
     const u = this.W ? x / this.W - 0.5 : 0;
     if (this.material === "pillow") {
-      this.kick(this.depth * 26, 0.18);
+      this.kick(this.depth * 12, 0.18);
     } else if (this.material === "silk") {
-      // Like a drop on still water: a ring runs out from the finger to the edges and back.
-      this.kick(this.depth * 30, 0.15);
+      // Like a drop on still water: a soft ring runs out from the finger.
+      this.kick(this.depth * 14, 0.16);
     } else if (this.material === "hanging") {
-      this.twist.v += u * 5;
-      this.rz.v += u * 80;
+      this.twist.v += u * 2;
+      this.rz.v += u * 30;
     } else {
-      this.wind.v += 3;
+      this.wind.v += 1.2;
     }
     wake(this);
   }
@@ -493,28 +499,21 @@ export class MeshSim implements ClothSim {
     wake(this);
   }
 
-  /** The page scrolled; `velocity` is in px per second. */
+  /**
+   * The page scrolled; `velocity` is in px per second. Only things that really hang loose react
+   * (a tag on its pin, a flag): cards lying on the page stay put, so scrolling past them is calm.
+   */
   flutter(velocity: number) {
-    if (!this.visible || !this.ready) return;
-    const push = clamp(velocity, -2500, 2500) * 0.02 * this.sway;
+    if (!this.visible || !this.ready || this.material === "pillow" || this.material === "silk") return;
+    const push = clamp(velocity, -2500, 2500) * 0.008 * this.sway;
     if (Math.abs(push) < 1) return;
     const { cols, rows, nx } = this;
-    if (this.material === "pillow") {
-      // The padding breathes: the middle bobs as the page moves.
-      for (let j = 0; j <= rows; j++)
-        for (let i = 0; i <= cols; i++) this.v[j * nx + i] += push * 0.5 * Math.sin((Math.PI * i) / cols) * Math.sin((Math.PI * j) / rows);
-    } else if (this.material === "silk") {
-      // The trailing hem catches the draught and a wave runs up the sheet from it.
-      for (let j = 0; j <= rows; j++) {
-        const e = push > 0 ? j / rows : 1 - j / rows;
-        for (let i = 0; i <= cols; i++) this.v[j * nx + i] += Math.abs(push) * 1.1 * e * e * e;
-      }
-    } else if (this.material === "hanging") {
-      this.rz.v += push * 0.08;
-      this.twist.v += push * 0.002;
-      for (let j = 1; j <= rows; j++) for (let i = 0; i <= cols; i++) this.v[j * nx + i] += push * 0.6 * (j / rows);
+    if (this.material === "hanging") {
+      this.rz.v += push * 0.05;
+      this.twist.v += push * 0.001;
+      for (let j = 1; j <= rows; j++) for (let i = 0; i <= cols; i++) this.v[j * nx + i] += push * 0.3 * (j / rows);
     } else {
-      this.wind.v += Math.abs(push) * 0.004;
+      this.wind.v += Math.abs(push) * 0.002;
     }
     wake(this);
   }
@@ -525,29 +524,29 @@ export class MeshSim implements ClothSim {
   enter(index: number) {
     this.entered = true;
     this.opacity = 0;
-    this.ty.set(this.material === "hanging" ? 0 : 30);
+    this.ty.set(this.material === "hanging" ? 0 : 16);
     if (this.ready) {
       if (this.material === "pillow") {
-        // Dropped onto the page: it falls from above, lands domed, and the padding settles.
+        // Set down onto the page: it comes down from just above and the padding settles.
         const side = index % 2 === 0 ? 1 : -1;
-        this.lift.set(60);
-        this.rx.set(9);
-        this.ry.set(-4 * side);
+        this.lift.set(20);
+        this.rx.set(3);
+        this.ry.set(-1.5 * side);
         const { cols, rows, nx, W, H } = this;
         const s = 0.35 * Math.sqrt(W * H);
         for (let j = 0; j <= rows; j++)
           for (let i = 0; i <= cols; i++) {
             const ddx = (i / cols - 0.5) * W;
             const ddy = (j / rows - 0.5) * H;
-            this.w[j * nx + i] = this.depth * 0.8 * (Math.exp(-(ddx * ddx + ddy * ddy) / (2 * s * s)) - 0.35);
+            this.w[j * nx + i] = this.depth * 0.5 * (Math.exp(-(ddx * ddx + ddy * ddy) / (2 * s * s)) - 0.35);
           }
       } else if (this.material === "silk") {
         this.drape();
       } else if (this.material === "hanging") {
         this.swingIn();
       } else {
-        // Unfurls in a strong gust that dies down.
-        this.wind.set(2.4);
+        // Unfurls in a light gust that dies down.
+        this.wind.set(1.1);
       }
     }
     wake(this);
@@ -559,11 +558,11 @@ export class MeshSim implements ClothSim {
    */
   drape() {
     const { cols, rows, nx, H } = this;
-    this.lift.set(26);
-    this.rx.set(6);
+    this.lift.set(10);
+    this.rx.set(2);
     // A swell near the top, moving down at the sheet's own wave speed (in px/s, scaled to 100px units).
     const speed = Math.sqrt(this.c.tension);
-    const amp = this.depth * 1.1;
+    const amp = this.depth * 0.8;
     const at = 0.12;
     const width = 0.24;
     for (let j = 0; j <= rows; j++) {
@@ -581,8 +580,8 @@ export class MeshSim implements ClothSim {
   swingIn() {
     this.entered = true;
     const side = Math.random() > 0.5 ? 1 : -1;
-    this.rz.set(11 * side);
-    this.twist.set(-0.8 * side);
+    this.rz.set(5 * side);
+    this.twist.set(-0.3 * side);
     wake(this);
   }
 
@@ -606,7 +605,7 @@ export class MeshSim implements ClothSim {
     const windAmp = material === "flag" ? this.wind.x * this.depth : 0;
     const lift = this.lift.x;
     // A cushion swells under the pointer like a lens: what's beneath grows a little.
-    const lens = material === "pillow" ? 0.08 / Math.max(1, this.depth) : 0;
+    const lens = material === "pillow" ? 0.045 / Math.max(1, this.depth) : 0;
     let most = 0;
 
     for (let j = 0; j <= rows; j++) {
@@ -665,8 +664,7 @@ export class MeshSim implements ClothSim {
       }
     }
 
-    // How every point faces the light. Silk is glossy, so even its low ripples catch it.
-    const gain = material === "silk" ? 1.5 : 1;
+    // How every point faces the light.
     for (let j = 0; j <= rows; j++) {
       for (let i = 0; i <= cols; i++) {
         const k = j * nx + i;
@@ -684,7 +682,7 @@ export class MeshSim implements ClothSim {
         const nY = az * bx - ax * bz;
         const nZ = ax * by - ay * bx;
         const len = Math.hypot(nX, nY, nZ) || 1;
-        this.S[k] = sheenFor(nX / len, nY / len, nZ / len, gain);
+        this.S[k] = sheenFor(nX / len, nY / len, nZ / len);
       }
     }
     return most;
