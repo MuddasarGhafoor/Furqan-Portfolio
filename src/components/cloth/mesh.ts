@@ -45,11 +45,11 @@ type Config = {
 };
 
 export const MESH: Record<MeshMaterial, Config> = {
-  // Kept calm on purpose: small movements, well damped so nothing jiggles, and cards settle fast.
-  pillow: { tension: 300, stiffness: 75, damping: 11, lift: 8, tilt: 0.8, depth: 20, reach: 0.32, tile: 95, maxTiles: 20 },
-  silk: { tension: 130, stiffness: 32, damping: 5, lift: 4, tilt: 0, depth: 12, reach: 0.26, tile: 70, maxTiles: 20 },
-  hanging: { tension: 260, stiffness: 55, damping: 7, lift: 4, tilt: 0, depth: 6, reach: 0.25, tile: 60, maxTiles: 12 },
-  flag: { tension: 500, stiffness: 40, damping: 5, lift: 0, tilt: 0.5, depth: 5, reach: 0.18, tile: 140, maxTiles: 24 },
+  // Soft, visible waves that still settle within a second or so, without jiggling.
+  pillow: { tension: 300, stiffness: 65, damping: 9, lift: 10, tilt: 1, depth: 28, reach: 0.3, tile: 95, maxTiles: 20 },
+  silk: { tension: 105, stiffness: 22, damping: 3.6, lift: 4, tilt: 0, depth: 17, reach: 0.23, tile: 66, maxTiles: 24 },
+  hanging: { tension: 260, stiffness: 48, damping: 5.5, lift: 5, tilt: 0, depth: 8, reach: 0.25, tile: 60, maxTiles: 12 },
+  flag: { tension: 500, stiffness: 34, damping: 4.2, lift: 0, tilt: 0.8, depth: 7, reach: 0.18, tile: 140, maxTiles: 24 },
 };
 
 /** Columns and rows of tiles for a card of this size: close to the preferred size, within the budget. */
@@ -416,15 +416,15 @@ export class MeshSim implements ClothSim {
     if (moved) {
       const travel = Math.hypot(x - px, y - py);
       // Only a quick sweep stirs the surface: moving slowly to read leaves the card still.
-      const fast = Math.max(0, travel - 4);
+      const fast = Math.max(0, travel - 3);
       const d = this.depth;
       if (fast > 0) {
         if (this.material === "pillow") {
           // A small wake trails the pointer across the padding.
-          this.kick(Math.min(d * 4, fast * d * 0.2), 0.14);
+          this.kick(Math.min(d * 5, fast * d * 0.25), 0.14);
         } else if (this.material === "silk") {
           // A soft swell runs ahead of the pointer.
-          this.drag((x - px) / travel, (y - py) / travel, Math.min(d * 5, fast * d * 0.35), 0.22);
+          this.drag((x - px) / travel, (y - py) / travel, Math.min(d * 6, fast * d * 0.45), 0.22);
         } else if (this.material === "hanging") {
           this.kick(Math.min(d * 8, fast * d * 0.4), 0.2);
           if (this.W) {

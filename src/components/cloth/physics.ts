@@ -25,7 +25,8 @@ export const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.ma
  */
 export function sheenFor(nx: number, ny: number, nz: number) {
   const facing = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] - LIGHT[2];
-  return facing < 0 ? Math.min(1, -facing * 5) : -Math.min(1, facing * 5.5);
+  // A gentle response, so deeper waves don't make the tint any stronger.
+  return facing < 0 ? Math.min(1, -facing * 3.8) : -Math.min(1, facing * 4.2);
 }
 
 /** A damped spring toward `target`. */
