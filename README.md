@@ -15,6 +15,7 @@ Personal portfolio of Furqan Arshad, a full-stack developer in Lahore building f
 ![three.js](https://img.shields.io/badge/three.js-WebGL-000000?logo=threedotjs&logoColor=white)
 ![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-Base_UI-000000?logo=shadcnui&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?logo=vercel&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-4550c4)](LICENSE)
 
 </div>
 
@@ -167,7 +168,9 @@ The projects, clients, numbers and testimonials on the site are realistic exampl
 
 ## License
 
-This repository doesn't include a license yet, so all rights are reserved by default.
+The source code is released under the [MIT License](LICENSE). © 2026 Muddasar Ali Ghafoor.
+
+Furqan Arshad's portrait (`public/Furqan.png`), name and biography are **not** covered by the license and may not be reused without permission.
 
 ---
 
