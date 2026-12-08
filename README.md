@@ -2,7 +2,7 @@
 
 <img src="src/app/icon.svg" alt="Furqan Arshad logo" width="96" />
 
-# Furqan Arshad — Portfolio
+# Furqan Arshad - Portfolio
 
 Personal portfolio of Furqan Arshad, a full-stack developer in Lahore building fast, dependable web products with React and Next.js. It features a 3D cloth banner simulated in WebGL, soft fabric-like cards, animated project case studies and light/dark mode.
 
