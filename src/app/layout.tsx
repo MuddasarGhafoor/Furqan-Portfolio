@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { ProjectNotice } from "@/components/project-notice";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeWatcher } from "@/components/theme-watcher";
@@ -91,6 +92,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 {children}
               </main>
               <SiteFooter />
+              <ProjectNotice />
             </MotionProvider>
           </TooltipProvider>
         </div>

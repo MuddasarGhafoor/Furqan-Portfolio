@@ -69,7 +69,8 @@ export function SiteFooter() {
           </p>
         </FadeIn>
 
-        <div className="flex flex-col gap-4 border-t border-dashed border-thread py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        {/* The padding on the right keeps "Back to top" clear of the project notice button. */}
+        <div className="flex flex-col gap-4 border-t border-dashed border-thread py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:pr-10 xl:pr-0">
           <p>
             © {year} {profile.name}. Designed and built by hand.
           </p>

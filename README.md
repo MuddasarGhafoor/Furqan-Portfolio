@@ -164,7 +164,7 @@ The live version runs on Vercel:
 
 ## Demo notice
 
-The projects, clients, numbers and testimonials on the site are realistic examples, not real work, and the email address and social links are placeholders. They're marked `PLACEHOLDER` in `src/content/` so they're easy to find and replace.
+The projects, clients, numbers and testimonials on the site are realistic examples, not real work, and the email address and social links are placeholders. They're marked `PLACEHOLDER` in `src/content/` so they're easy to find and replace. An info button in the bottom right corner of the site tells visitors the same; once everything is real, remove `<ProjectNotice />` from `src/app/layout.tsx`.
 
 ## License
 
